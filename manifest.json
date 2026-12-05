@@ -1,0 +1,16 @@
+{
+  "name": "昀瑾雅思 9.0 词库",
+  "short_name": "雅思9.0",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12131c",
+  "theme_color": "#12131c",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

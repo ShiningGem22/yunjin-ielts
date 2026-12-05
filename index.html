@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="昀瑾雅思 9.0 词库">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+<link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
 <title>昀瑾雅思 9.0 词库 · 智能交互看板</title>
 <style>
@@ -344,15 +345,277 @@
     padding: 50px 20px;
     color: var(--text-muted);
   }
+
+  /* Unified Top Navigation & Scoped Paraphrase View */
+  #unified-top-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    margin-bottom: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .unified-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+  .unified-tab:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .unified-tab.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+  .unified-refresh {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  .unified-refresh:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #view-paraphrase .para-search-section {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  #view-paraphrase .para-search-bar-row {
+    display: flex;
+    gap: 12px;
+    position: relative;
+  }
+  #view-paraphrase .para-search-input {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 36px 10px 14px;
+    color: var(--text-primary);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+  #view-paraphrase .para-search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  #view-paraphrase .para-clear-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: none;
+  }
+  #view-paraphrase .para-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #view-paraphrase .para-filter-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    margin-right: 4px;
+  }
+  #view-paraphrase .para-filter-chip {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  #view-paraphrase .para-filter-chip:hover {
+    border-color: var(--border-light);
+    color: var(--text-primary);
+  }
+  #view-paraphrase .para-filter-chip.active {
+    background: var(--accent-glow);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  #view-paraphrase .para-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+    gap: 16px;
+  }
+  #view-paraphrase .para-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+  #view-paraphrase .para-card:hover {
+    border-color: var(--border-light);
+  }
+  #view-paraphrase .para-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  #view-paraphrase .para-badge-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #view-paraphrase .para-badge-subject {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+  }
+  #view-paraphrase .para-badge-paraphrase {
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  #view-paraphrase .para-badge-trap {
+    background: rgba(244, 63, 94, 0.15);
+    color: #fb7185;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+  #view-paraphrase .para-badge-expansion {
+    background: rgba(245, 158, 11, 0.15);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+  #view-paraphrase .para-badge-source {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 600;
+  }
+  #view-paraphrase .para-card-question {
+    margin-bottom: 14px;
+  }
+  #view-paraphrase .para-card-question-title {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  #view-paraphrase .para-card-question-content {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+  #view-paraphrase .para-card-question-content strong {
+    color: var(--accent);
+  }
+  #view-paraphrase .para-card-answer-zone {
+    border-top: 1px dashed var(--border);
+    padding-top: 12px;
+    margin-top: auto;
+    transition: opacity 0.2s ease, filter 0.2s ease;
+  }
+  #view-paraphrase .para-card-passage-content {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+  }
+  #view-paraphrase .para-card-passage-content strong {
+    color: #4ade80;
+  }
+  #view-paraphrase .para-card-analysis {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--text-muted);
+    background: rgba(0,0,0,0.15);
+    padding: 10px 12px;
+    border-radius: 6px;
+    border-left: 3px solid var(--accent);
+  }
+  #view-paraphrase .para-hidden-answer {
+    filter: blur(8px);
+    opacity: 0.15;
+    pointer-events: none;
+  }
+  #view-paraphrase .para-revealed {
+    filter: none;
+    opacity: 1;
+  }
+  #view-paraphrase .para-reveal-hint {
+    text-align: center;
+    font-size: 11px;
+    color: var(--accent);
+    margin-top: 8px;
+    font-weight: 600;
+  }
+  #view-paraphrase code {
+    background: var(--code-bg);
+    color: var(--code-color);
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
 </style>
 </head>
 <body>
 <div class="container">
-  <nav id="mobile-top-nav" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;margin-bottom:14px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;">
-    <a href="./index.html" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:all 0.15s ease;white-space:nowrap;background:var(--accent);color:#0f172a;border:1px solid var(--accent);">📚 生词极速检索</a>
-    <a href="./paraphrase.html" style="display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:all 0.15s ease;white-space:nowrap;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);">⚡ 同义改写看板</a>
-    <button type="button" onclick="location.reload(true)" style="display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--text-muted);border:1px solid var(--border);margin-left:auto;white-space:nowrap;">🔄 刷新</button>
+  <nav id="unified-top-nav">
+    <button type="button" id="tabBtnVocab" class="unified-tab active" onclick="switchMainView('vocab')">📚 生词极速检索</button>
+    <button type="button" id="tabBtnParaphrase" class="unified-tab" onclick="switchMainView('paraphrase')">⚡ 同义改写看板</button>
+    <button type="button" id="btnRefreshApp" class="unified-refresh" onclick="location.reload()">🔄 刷新</button>
   </nav>
+
+  <div id="view-vocab">
   <div class="header">
     <div class="header-titles">
       <h1>📚 昀瑾雅思 9.0 词库 · 智能交互看板</h1>
@@ -418,6 +681,48 @@
   </div>
 
   <div id="cardList"></div>
+  </div><!-- /view-vocab -->
+  <div id="view-paraphrase" style="display:none;">
+    <div class="header">
+      <div class="header-titles">
+        <h1>⚡ 雅思 9.0 核心考点与同义改写看板</h1>
+        <p>第一视角错题全景 · 官方命题陷阱解构 · 篇章高阶学术拓展 (纯净高阶库)</p>
+      </div>
+      <div class="mode-switch-bar">
+        <button id="paraBtnToggleRecall" class="quick-chip active" onclick="paraToggleRecallMode()">🧠 遮挡自测模式 (点击卡片揭晓)</button>
+      </div>
+    </div>
+
+    <div class="para-search-section">
+      <div class="para-search-bar-row">
+        <input type="text" id="paraSearchInput" class="para-search-input" placeholder="输入单词、题号、中文含义或陷阱类型（如 steady, image, 软木, 过度防守, antiques）快捷搜索...">
+        <button id="paraClearBtn" class="para-clear-btn" onclick="paraClearSearch()">✕</button>
+      </div>
+      <div class="para-filter-row">
+        <span class="para-filter-label">维度分类:</span>
+        <button id="paraBtnTagAll" class="quick-chip active" onclick="paraSetTagFilter('all')">全部考点</button>
+        <button id="paraBtnTagParaphrase" class="quick-chip" onclick="paraSetTagFilter('paraphrase')">📖 客观真改写</button>
+        <button id="paraBtnTagTrap" class="quick-chip" onclick="paraSetTagFilter('trap')">⚖️ 错题陷阱与心智</button>
+        <button id="paraBtnTagExpansion" class="quick-chip" onclick="paraSetTagFilter('expansion')">🏆 9.0 考官拓展</button>
+      </div>
+      <div class="para-filter-row">
+        <span class="para-filter-label">篇章战场:</span>
+        <button class="para-filter-chip active" data-src="all" onclick="paraSetPassageFilter('all')">全部篇章</button>
+        <button class="para-filter-chip" data-src="C12-T1" onclick="paraSetPassageFilter('C12-T1')" style="border-color:#38bdf8; color:#38bdf8; font-weight:bold;">🔥 C12-T1 全套</button>
+        <button class="para-filter-chip" data-src="C12-T1-P1" onclick="paraSetPassageFilter('C12-T1-P1')" style="border-color:#38bdf8;">📖 P1 软木橡树</button>
+        <button class="para-filter-chip" data-src="C12-T1-P2" onclick="paraSetPassageFilter('C12-T1-P2')" style="border-color:#38bdf8;">📖 P2 收藏爱好</button>
+        <button class="para-filter-chip" data-src="C12-T1-P3" onclick="paraSetPassageFilter('C12-T1-P3')" style="border-color:#38bdf8;">📖 P3 知识获取</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <span id="paraResultCount">加载中...</span>
+      <span>💡 按 Esc 清空搜索 · 点击卡片揭晓</span>
+    </div>
+
+    <div id="paraCardsGrid" class="para-cards-grid"></div>
+  </div>
+
 </div>
 
 <script>const vocabData = [
@@ -6682,19 +6987,54 @@ function reshuffleEvening() {
   renderList('');
 }
 
-function playWord(word) {
-  if (!('speechSynthesis' in window)) {
-    alert('当前环境不支持语音播放');
-    return;
+let _activeDictAudio = null;
+
+function fallbackSpeech(cleanWord) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    const synth = window.speechSynthesis;
+    const speakNow = () => {
+      const u = new SpeechSynthesisUtterance(cleanWord);
+      u.lang = 'en-GB';
+      u.rate = 0.88;
+      const voices = synth.getVoices ? synth.getVoices() : [];
+      const ukVoice = voices.find(v =>
+        (v.lang && v.lang.includes('en-GB')) ||
+        (v.name && (v.name.includes('UK') || v.name.includes('British') || v.name.includes('Daniel') || v.name.includes('Oliver') || v.name.includes('Serena')))
+      );
+      if (ukVoice) u.voice = ukVoice;
+      synth.speak(u);
+    };
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      setTimeout(speakNow, 80);
+    } else {
+      speakNow();
+    }
+  } catch (err) {
+    // ignore speech errors
   }
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(word);
-  u.lang = 'en-GB';
-  u.rate = 0.88;
-  const voices = window.speechSynthesis.getVoices();
-  const ukVoice = voices.find(v => v.lang.includes('en-GB') || v.name.includes('UK') || v.name.includes('British') || v.name.includes('Daniel') || v.name.includes('Oliver') || v.name.includes('Serena'));
-  if (ukVoice) u.voice = ukVoice;
-  window.speechSynthesis.speak(u);
+}
+
+function playWord(word) {
+  const clean = String(word || '').trim();
+  if (!clean) return;
+  try {
+    if (_activeDictAudio) {
+      _activeDictAudio.pause();
+      _activeDictAudio.currentTime = 0;
+    }
+    const url = 'https://dict.youdao.com/dictvoice?audio=' + encodeURIComponent(clean) + '&type=1';
+    const audio = new Audio(url);
+    _activeDictAudio = audio;
+    audio.onerror = () => fallbackSpeech(clean);
+    const playPromise = audio.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => fallbackSpeech(clean));
+    }
+  } catch (e) {
+    fallbackSpeech(clean);
+  }
 }
 
 function escapeHtml(str) {
@@ -6956,8 +7296,12 @@ if (clearBtn) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (searchInput) searchInput.value = '';
-    renderList('');
+    if (currentMainView === 'paraphrase') {
+      paraClearSearch();
+    } else {
+      if (searchInput) searchInput.value = '';
+      renderList('');
+    }
   }
 });
 
@@ -7212,6 +7556,423 @@ document.addEventListener('mousedown', function(e) {
 
 updateDynamicCounts();
 applyPreset('all');
+
+// --- Unified In-Page View Switcher & Paraphrase Dashboard ---
+const paraphraseData = [
+  {
+    "id": 1,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...a remarkable bark ... grows up to 20 cm in thickness...`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q1 判断题 (NOT GIVEN)",
+    "question": "`The cork oak has the thickest bark of any living tree.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 无横向对比最高级】**<br>原文仅陈述厚度可达 20 厘米的客观事实数据，完全没有在地球所有活树种中做横向厚度对比统计；做题时由于看到 thickest 与生词 bark 产生慌乱，凭直觉误选 FALSE。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无对比数据最高级法则**：题干强加最高级（the thickest / the most）而原文仅有客观数据未做横向对比的，100% 秒选 **NOT GIVEN**。</div>"
+  },
+  {
+    "id": 2,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`No mechanical means of stripping bark has ever been invented, so the job is done by teams of highly skilled workers.`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q5 判断题 (TRUE)",
+    "question": "`The only way to remove the bark from cork oak trees is by hand.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 客观改写 + 🛡️ 过度防守陷阱】**<br>题干出现极端绝对词 The only way，考场上触发对绝对词的习惯性怀疑；忽视了原文 No mechanical means has ever been invented（从未发明过机械手段）在逻辑上彻底排除了机器可能，由熟练工人操作即为唯一纯手工方式。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**全称否定双重排他法则**：题干虽有极端词 the only way，若原文给出了全称否定（No mechanical means...）清空了替代可能，绝对词 100% 成立，坚决选 **TRUE**。</div>"
+  },
+  {
+    "id": 3,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`In large concentrations, it can spoil the taste of the product contained in the bottle. The result has been a gradual yet steady move ... to aluminium screw caps.`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q6 填空题 (taste)",
+    "question": "`do not affect the [taste] of the bottle's contents`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 逆向因果改写 + 🧩 词性心智自欺】**<br>误填 steady。视线被定位词 aluminium screw caps 旁的 steady 吸引；侥幸自欺以为 steady 是名词“稳定性”（真实名词为 stability）；且放弃了对否定词 do not affect 的逆向回溯（对应前文两句 spoil the taste）。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**词性卡尺与长距离回溯**：the [名词] of 词性底线绝不动摇；遇否定免除词（not affect, prevent, avoid），答案词 90% 在定位词**向上回溯 1–3 句**。</div>"
+  },
+  {
+    "id": 4,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`its traditional image is more in keeping with that of the type of high-quality goods`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q9 填空题 (image)",
+    "question": "`suit the [image] of quality products`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 核心改写 + 🔍 代词回跳漏看】**<br>误填 type。视线被最近的名词 type 诱捕，顺从中文语感自我欺骗；核心改写：suit 等同于 in keeping with；忽视了代词 that 精准回指句首主语核心词 image。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**代词主格回跳法则**：定位句中出现 that of B 时，空格若询问 B 的属性，答案必然回跳至句首主词，严禁就近抓取修饰词 type。</div>"
+  },
+  {
+    "id": 5,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`poor conductor of heat and sound`**<br>`(phrase 热与声音的不良导体)`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 🏆 9.0 拓展 · 物理特性",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`thermal and acoustic insulation`**<br>`(n. [U] 隔热与隔音材料)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>科技、建筑与新材料类文章中，考官极度热衷于把“绝缘/隔绝（insulation）”与“不良导体（poor conductor）”进行跨学科等价改写。</div>"
+  },
+  {
+    "id": 6,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`support wildlife habitats and prevent land degradation`**<br>`(phrase 庇护野生动植物栖息地并预防土地退化)`</div>",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 🏆 9.0 拓展 · 生态环保",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`aid biodiversity and stop desertification`**<br>`(phrase 促进生物多样性并遏制荒漠化)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>环境生态类文章标准考法：动词 aid 换 support，stop 换 prevent，专有名词“沙漠化”用解释性学术短语“土地退化（land degradation）”替换。</div>"
+  },
+  {
+    "id": 7,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...look for antiques to sell at a profit.`</div>",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q14 填空题 (antiques)",
+    "question": "`The writer mentions collecting [antiques] as an example of collecting in order to make money.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 词性自造 + 恐慌自毁语法】**<br>误填 selling。生词 antiques 产生恐慌，害怕填陌生词，强行脑补动名词 selling 是“买卖物”实体商品名词填入，自毁语法；核心对应：make money $\\Longleftrightarrow$ sell at a profit。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**自造词性停手铁律**：机考填空绝不考生僻动名词转实体商品；内心一旦开始找理由辩解“这个动词 ing 能不能当名词”，立即停手找原文实体名词。</div>"
+  },
+  {
+    "id": 8,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...another potential reason for it – or, perhaps, a result of collecting – is its educational value. Stamp collecting opens a window to other countries...`</div>",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q20 填空题 (educational)",
+    "question": "`Stamp collecting may be [educational] because it provides facts about different countries.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 论证主旨偏离 + 擅自改词】**<br>误填 valuable。看到 educational value 抓取 valuable；题干后半句 because it provides facts... 展开全为开阔眼界、获取事实知识的教育认知功能，与金钱价值无关；且违背了直接摘取原文原词原则。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**从句逻辑与原词摘取法则**：看清后置原因从句究竟在解释哪一个属性；原文已有现成形容词 educational 时，绝不自行派生变词。</div>"
+  },
+  {
+    "id": 9,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...to show the collector's individualism ... conveying their belief that they must be interesting themselves.`</div>",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q25 判断题 (TRUE)",
+    "question": "`Someone who collects unusual objects may want others to think he or she is also unusual.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 9.0 高阶交际动词受众改写 + 🛡️ 过度防守】**<br>误选 NOT GIVEN。因原文未出现 others 单词而机械防守不敢选 TRUE；实则 show (展示) 与 convey (传达) 属于天然指向外界受众的双向交际动词，客体必然指向外界他人，语义 100% 对齐。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**外向交际动词判定法则**：凡原文出现 show, display, convey, express 等对外展现动作，题干转化为 want others to think 属于合法等价转换，大胆选 **TRUE**。</div>"
+  },
+  {
+    "id": 10,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`hunt for cheap goods to sell at a profit`**<br>`(phrase 搜寻廉价物品以牟利)`</div>",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 🏆 9.0 拓展 · 商业淘货",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`search for bargains in antique shops`**<br>`(phrase 在古董店搜寻特价商品)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>经济消费与商业贸易类文章高频改写：淘便宜货（bargains）直接等同于寻觅低价品（hunt for cheap goods）。</div>"
+  },
+  {
+    "id": 11,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`create structure to gain psychological security`**<br>`(phrase 构建结构体系以获得心理安全感)`</div>",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 🏆 9.0 拓展 · 心理秩序",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`bring order into an otherwise chaotic world`**<br>`(phrase 在混乱世界中建立秩序)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>人文社科与心理学篇章中，把人类收集、分类行为上升为“在混沌中建立秩序（bring order）”，对应获取“心理安全感与掌控力（psychological security）”。</div>"
+  },
+  {
+    "id": 12,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`I took my cue from the title of the course: 'Principles of Marketing' ... a subject matter can have principles in the sense of being codified, having rules ... without being principled in the sense of being ethical.`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q29 标题配对 (Heading)",
+    "question": "`Paragraph C`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 语言双关巧思与核心改写 (误选 vii)】**<br>• **作者双关巧思与两重含义**：作者借课名 `Principles of Marketing` 玩了名词 `principles` 与派生形容词 `principled` 的双关发问 `Is marketing principled?`。<br>① **第一重含义（技术规则）**：名词 `principles` = `codified, having rules`（如同足球、象棋般的成文操作规律与行业套路）；<br>② **第二重含义（道德操守）**：形容词 `principled` = `ethical`（有良心操守的、合乎伦理正义的，原文直接注明 `=ethical`）。<br>• **同义改写链**：`title of the course` $\\Longleftrightarrow$ `course title`；两层独立定义 (`in the sense of A ... in the sense of B`) $\\Longleftrightarrow$ `two meanings`。对应正确项 **ii**。误选 vii 是把 F 段的名称排比对照提前挪用。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**标题定性与复数线索法则**：选 Heading 紧扣作者发问主线而不是局部名词；选项若含 `two meanings` 等复数词，原文必有两重对称的内涵界定 (`in the sense of codified ... in the sense of ethical`)。对应正确项 **ii**。</div>"
+  },
+  {
+    "id": 13,
+    "tags": [
+      "paraphrase"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`someone could use the very same knowledge of means to achieve a much less noble end ... But we would not call that firefighting. We have a separate word for it: arson. Similarly ... marketing ... fraud. Doctor and poisoner ... medicine, murder.`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q32 标题配对 (Heading)",
+    "question": "`Paragraph F`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 篇章结构对称改写 (Different names for different outcomes)】**<br>核心改写：手段相同而目的与结果不同 (`divergent ends / much less noble end` $\\Longleftrightarrow$ `different outcomes`)，人类语言使用不同词汇分类定性 (`separate word / another term / we would say one is... other is...` $\\Longleftrightarrow$ `different names`)。三组并列对称排比秒杀。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**并列排比与抽象归纳法则**：段落连续出现 A vs B、C vs D、E vs F 的命名对比时，直接抽象上升为 `different names for different outcomes`。对应正确项 **vii**。</div>"
+  },
+  {
+    "id": 14,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`A student can prepare for a career in resort management, engineering, interior design, accounting, music, law enforcement, you name it.`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q37 判断题 (NOT GIVEN)",
+    "question": "`It is difficult to attract students onto courses that do not focus on a career.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 常识脑补与反向无中生有 (误选 YES)】**<br>原文仅在 A 段客观陈述大学提供了丰富的职业培训课程，完全没有提及“非职业课程”的招生难易程度。考场上凭社会生活常识主观脑补“功利时代非职业课程一定很难招生”从而掉入大坑。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无推导无脑补法则**：雅思阅读只认字面直接证据；陈述正面事实 A（职业课程很多），题干断言反面 B 的情况（非职业课程很难招人），字面未横向对比，100% 秒选 **NOT GIVEN**。</div>"
+  },
+  {
+    "id": 15,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`Naturally, the course is intended for prospective arson investigators ... But wouldn't this also be the perfect course for prospective arsonists to sign up for?`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q38 判断题 (YES)",
+    "question": "`The 'Arson for Profit' course would be useful for people intending to set fire to buildings.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 修辞反问肯定 + 🛡️ 道德审查心智自欺 (误选 NO)】**<br>核心改写：`perfect course to sign up for` $\\Longleftrightarrow$ `useful`。考场心智漏洞：被“大学课程绝不能用来帮助犯罪分子”的道德正义感蒙蔽，不敢承认客观上技术知识对纵火犯非常有用。作者反问句本身表达强烈肯定。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**抛弃道德审查与反问意图法则**：雅思考察文本逻辑而非社会道德；作者使用修辞反问 `wouldn't this also be the perfect course...` 即表达绝对肯定态度，坚决判定为 **YES**。</div>"
+  },
+  {
+    "id": 16,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`My point is not to criticize academic programs in fire science: they are highly welcome as part of the increasing professionalization of this and many other occupations.`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q39 判断题 (NO)",
+    "question": "`Fire science courses are too academic to help people to be good at the job of firefighting.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 核心评价直接对立冲突 (误选 NOT GIVEN)】**<br>题干断言“课程过于学术以至于无助于做好消防”（负面贬损否定）；原文作者明确指出“这些学术课程极受欢迎，是提升职业专业化不可或缺的一部分”（正面高度肯定）。二者对课程价值的定性直接对立。考场因题干带有 too academic 犹豫不敢判假。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**正向肯定 vs 负向贬损矛盾法则**：原文 `highly welcome / increasing professionalization` 与题干 `too academic to help` 产生实质性对立，只要价值评价相反，坚决秒杀 **NO**。</div>"
+  },
+  {
+    "id": 17,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`When I ask fire science students to articulate the end, or purpose, of their field, they eventually generalize to something like, 'The safety and welfare of society,' which seems right.`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q40 判断题 (NO)",
+    "question": "`The writer's fire science students provided a detailed definition of the purpose of their studies.`",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 经典对立反义词陷阱 (detailed vs generalize) (误选 YES)】**<br>核心对立：题干称学生提供了 `detailed definition`（详细具体的定义）；而原文明确指出学生最终只是 `generalize to something like...`（笼统概括/大而化之为像...）。英语学术体系中 `detailed` 与 `generalize` 属于绝对反义词，字面完全冲突。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**详细 vs 笼统经典反义法则**：将原文的笼统概括 (`generalize / broad idea`) 篡改为具体详尽 (`detailed / specific`)，属于考官最隐蔽的反义词考点，坚决选 **NO**。</div>"
+  },
+  {
+    "id": 18,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`technical knowledge can serve divergent outcomes`**<br>`(phrase 相同技术知识可导向截然相反的伦理结果)`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 🏆 9.0 拓展 · 伦理两分",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`means versus ends`**<br>`(phrase 手段与目的的伦理辨析)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>哲学与社科长文中，考官极度热衷于将康德伦理学中“手段（means）”与“目的（ends）”的对立，与“专业技术无善恶、用途善恶取决于目的”进行跨学科等价改写。</div>"
+  },
+  {
+    "id": 19,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`illegal behavior aided by higher education`**<br>`(phrase 借助高等教育专业赋能渗透的违法犯罪行径)`</div>",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 🏆 9.0 拓展 · 专业异化",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`double-edged sword of professionalization`**<br>`(phrase 职业专业化的双刃剑效应)`",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>高等教育与法学交叉长文核心母题：专业技能培训在提升行业水准的同时，若无道德约束，会反向成为高智商犯罪的完美工具（`creep into every aspect of public life`）。</div>"
+  }
+];
+let currentMainView = 'vocab';
+let paraCurrentTag = 'all';
+let paraCurrentPassage = 'all';
+let paraIsRecallMode = true;
+const paraRevealedCards = new Set();
+
+function switchMainView(view) {
+  currentMainView = (view === 'paraphrase') ? 'paraphrase' : 'vocab';
+  const vVocab = document.getElementById('view-vocab');
+  const vPara = document.getElementById('view-paraphrase');
+  const btnVocab = document.getElementById('tabBtnVocab');
+  const btnPara = document.getElementById('tabBtnParaphrase');
+  if (vVocab) vVocab.style.display = currentMainView === 'vocab' ? 'block' : 'none';
+  if (vPara) vPara.style.display = currentMainView === 'paraphrase' ? 'block' : 'none';
+  if (btnVocab) btnVocab.classList.toggle('active', currentMainView === 'vocab');
+  if (btnPara) btnPara.classList.toggle('active', currentMainView === 'paraphrase');
+  if (typeof selPopup !== 'undefined' && selPopup) selPopup.style.display = 'none';
+  try {
+    const nextHash = currentMainView === 'paraphrase' ? '#paraphrase' : '#vocab';
+    if (window.location.hash !== nextHash) {
+      history.replaceState(null, '', nextHash);
+    }
+  } catch (err) {}
+}
+
+function paraFormatText(t) {
+  if (!t) return '';
+  let s = t.replace(/\*\*~([^~]+)~\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  return s;
+}
+
+function paraSetTagFilter(tag) {
+  paraCurrentTag = tag;
+  const bAll = document.getElementById('paraBtnTagAll');
+  const bPara = document.getElementById('paraBtnTagParaphrase');
+  const bTrap = document.getElementById('paraBtnTagTrap');
+  const bExp = document.getElementById('paraBtnTagExpansion');
+  if (bAll) bAll.classList.toggle('active', tag === 'all');
+  if (bPara) bPara.classList.toggle('active', tag === 'paraphrase');
+  if (bTrap) bTrap.classList.toggle('active', tag === 'trap');
+  if (bExp) bExp.classList.toggle('active', tag === 'expansion');
+  renderParaCards();
+}
+
+function paraSetPassageFilter(pass) {
+  paraCurrentPassage = pass;
+  document.querySelectorAll('#view-paraphrase .para-filter-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.src === pass);
+  });
+  renderParaCards();
+}
+
+function paraToggleRecallMode() {
+  paraIsRecallMode = !paraIsRecallMode;
+  const btn = document.getElementById('paraBtnToggleRecall');
+  if (btn) {
+    btn.classList.toggle('active', paraIsRecallMode);
+    btn.innerHTML = paraIsRecallMode ? '🧠 遮挡自测模式 (点击卡片揭晓)' : '⚡ 全景对照模式 (同时显示)';
+  }
+  paraRevealedCards.clear();
+  renderParaCards();
+}
+
+function paraToggleCard(id) {
+  if (!paraIsRecallMode) return;
+  if (paraRevealedCards.has(id)) {
+    paraRevealedCards.delete(id);
+  } else {
+    paraRevealedCards.add(id);
+  }
+  const answerEl = document.getElementById('para-ans-' + id);
+  const hintEl = document.getElementById('para-hint-' + id);
+  if (answerEl) {
+    const isRev = paraRevealedCards.has(id);
+    answerEl.className = 'para-card-answer-zone ' + (isRev ? 'para-revealed' : 'para-hidden-answer');
+    if (hintEl) hintEl.innerText = isRev ? '✅ 已揭晓 (再次点击隐藏)' : '👆 点击卡片揭晓答案与深度剖析';
+  }
+}
+
+function paraClearSearch() {
+  const input = document.getElementById('paraSearchInput');
+  if (input) {
+    input.value = '';
+    renderParaCards();
+    input.focus();
+  }
+}
+
+function renderParaCards() {
+  const input = document.getElementById('paraSearchInput');
+  const clearBtn = document.getElementById('paraClearBtn');
+  const cardsGrid = document.getElementById('paraCardsGrid');
+  const resultCount = document.getElementById('paraResultCount');
+  if (!cardsGrid || !resultCount) return;
+
+  const q = input ? input.value.trim().toLowerCase() : '';
+  if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
+
+  const filtered = paraphraseData.filter(item => {
+    if (paraCurrentTag !== 'all' && !item.tags.includes(paraCurrentTag)) return false;
+    if (paraCurrentPassage !== 'all') {
+      if (paraCurrentPassage === 'C12-T1' && !item.source.includes('C12-T1')) return false;
+      if (paraCurrentPassage !== 'C12-T1' && !item.source.includes(paraCurrentPassage)) return false;
+    }
+    if (q) {
+      const hay = (item.source + ' ' + item.question + ' ' + item.passage + ' ' + item.analysis).toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  resultCount.innerHTML = `共收录 <strong>${paraphraseData.length}</strong> 条高精考点，当前展示 <strong>${filtered.length}</strong> 条`;
+
+  if (filtered.length === 0) {
+    cardsGrid.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 48px; background: var(--bg-card); border-radius: 12px; border: 1px dashed var(--border);">
+        <p style="font-size: 15px; color: var(--text-muted);">未找到匹配的考点条目</p>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  filtered.forEach(item => {
+    const isRev = !paraIsRecallMode || paraRevealedCards.has(item.id);
+    const ansClass = isRev ? 'para-revealed' : 'para-hidden-answer';
+
+    let badgesHtml = '';
+    if (item.tags.includes('paraphrase')) {
+      badgesHtml += '<span class="para-badge-subject para-badge-paraphrase">📖 真改写</span>';
+    }
+    if (item.tags.includes('trap')) {
+      badgesHtml += '<span class="para-badge-subject para-badge-trap">⚖️ 陷阱与心智</span>';
+    }
+    if (item.tags.includes('expansion')) {
+      badgesHtml += '<span class="para-badge-subject para-badge-expansion">🏆 9.0 拓展</span>';
+    }
+
+    const hintText = isRev ? '✅ 已揭晓 (点击隐藏)' : '👆 点击卡片揭晓答案与深度剖析';
+
+    html += `
+      <div class="para-card" onclick="paraToggleCard(${item.id})">
+        <div>
+          <div class="para-card-header">
+            <div class="para-badge-group">${badgesHtml}</div>
+            <span class="para-badge-source">${item.source}</span>
+          </div>
+          <div class="para-card-question">
+            <div class="para-card-question-title">📋 题干信息 (Question)</div>
+            <div class="para-card-question-content">${paraFormatText(item.question)}</div>
+          </div>
+        </div>
+        <div id="para-ans-${item.id}" class="para-card-answer-zone ${ansClass}">
+          <div class="para-card-passage-content">${paraFormatText(item.passage)}</div>
+          <div class="para-card-analysis">${paraFormatText(item.analysis)}</div>
+        </div>
+        ${paraIsRecallMode ? `<div id="para-hint-${item.id}" class="para-reveal-hint">${hintText}</div>` : ''}
+      </div>
+    `;
+  });
+
+  cardsGrid.innerHTML = html;
+}
+
+const paraSearchEl = document.getElementById('paraSearchInput');
+if (paraSearchEl) {
+  paraSearchEl.addEventListener('input', () => renderParaCards());
+}
+
+renderParaCards();
+if (window.location.hash === '#paraphrase') {
+  switchMainView('paraphrase');
+}
+
 
 
 </script>
