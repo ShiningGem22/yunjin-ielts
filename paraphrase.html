@@ -354,6 +354,8 @@
     <div class="filter-row">
       <span class="filter-label">篇章战场:</span>
       <button class="filter-chip active" data-src="all" onclick="setPassageFilter('all')">全部篇章</button>
+      <button class="filter-chip" data-src="C12-T2" onclick="setPassageFilter('C12-T2')" style="border-color:#f59e0b; color:#f59e0b; font-weight:bold;">🔥 C12-T2 全套</button>
+      <button class="filter-chip" data-src="C12-T2-P1" onclick="setPassageFilter('C12-T2-P1')" style="border-color:#f59e0b;">📖 T2-P1 农业风险</button>
       <button class="filter-chip" data-src="C12-T1" onclick="setPassageFilter('C12-T1')" style="border-color:#38bdf8; color:#38bdf8; font-weight:bold;">🔥 C12-T1 全套</button>
       <button class="filter-chip" data-src="C12-T1-P1" onclick="setPassageFilter('C12-T1-P1')" style="border-color:#38bdf8;">📖 P1 软木橡树</button>
       <button class="filter-chip" data-src="C12-T1-P2" onclick="setPassageFilter('C12-T1-P2')" style="border-color:#38bdf8;">📖 P2 收藏爱好</button>
@@ -374,14 +376,16 @@ const paraphraseData = [
   {
     "id": 1,
     "tags": [
+      "paraphrase",
       "trap"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...a remarkable bark ... grows up to 20 cm in thickness...`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 Q1 判断题 (NOT GIVEN)",
-    "question": "`The cork oak has the thickest bark of any living tree.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 无横向对比最高级】**<br>原文仅陈述厚度可达 20 厘米的客观事实数据，完全没有在地球所有活树种中做横向厚度对比统计；做题时由于看到 thickest 与生词 bark 产生慌乱，凭直觉误选 FALSE。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无对比数据最高级法则**：题干强加最高级（the thickest / the most）而原文仅有客观数据未做横向对比的，100% 秒选 **NOT GIVEN**。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 Q3 段落信息配对 (H)",
+    "question": "`a reference to difficulties in bringing about co-operation between farmers`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment.` (Para H)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 双重同义改写 + 🔍 单核定位陷阱】**<br>误选 D。自查归因：未高亮限定核心词 `co-operation`，仅凭泛词 `difficulties` 误判进同样描写困难的 D 段。<br>核心可复用改写：① `co-operation (合作)` ↔ `collective action (集体行动)`；② `difficulties in bringing about (促成之难)` ↔ `does not come as a free good / takes time, effort and money (非免费可得/耗时耗力耗钱)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**双词雷达与抽象词预设**：机考高亮题干时必须同时框定“泛词 + 核心限定宾语”（`difficulties` + `co-operation`）；遇到 `co-operation` 类高频抽象词，大脑立刻展开同义雷达（`collective / jointly / work together`），必须双核同时落地才定段。</div>"
   },
   {
     "id": 2,
@@ -389,12 +393,13 @@ const paraphraseData = [
       "paraphrase",
       "trap"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`No mechanical means of stripping bark has ever been invented, so the job is done by teams of highly skilled workers.`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 Q5 判断题 (TRUE)",
-    "question": "`The only way to remove the bark from cork oak trees is by hand.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 客观改写 + 🛡️ 过度防守陷阱】**<br>题干出现极端绝对词 The only way，考场上触发对绝对词的习惯性怀疑；忽视了原文 No mechanical means has ever been invented（从未发明过机械手段）在逻辑上彻底排除了机器可能，由熟练工人操作即为唯一纯手工方式。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**全称否定双重排他法则**：题干虽有极端词 the only way，若原文给出了全称否定（No mechanical means...）清空了替代可能，绝对词 100% 成立，坚决选 **TRUE**。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 Q6 人名配对 (C · Shenggen Fan)",
+    "question": "`Financial assistance from the government can improve the standard of living of farmers.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`Shenggen Fan ... held up social safety nets and public welfare programmes in Ethiopia, Brazil and Mexico as valuable ways to address poverty among farming families and reduce their vulnerability to agriculture shocks.` (Para E)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 语义精分 + ⚖️ 硬件基建 ≠ 财政兜底】**<br>误选 A。自查归因：把 Para D 的政府修路建仓误当作“财政援助”，未将 Q6 与 Q9 并排对照；重审后确认可通过“硬件基建 ≠ 财政兜底”及与 Q9 的排除法稳锁 C。<br>核心可复用改写：① `Financial assistance from the government (政府财政援助)` ↔ `social safety nets and public welfare programmes (社会安全网与公共福利项目)`；② `improve the standard of living (改善生活水平)` ↔ `address poverty (解决贫困)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**人名配对全览对比与排除法**：做人名配对前先将题干全部高亮扫一眼（同时挂出 `financial assistance` 与 `infrastructure`）；牢记**硬件基建（修路建仓）≠ 财政兜底（社保福利/补贴）**，遇到不确定的福利表达时善用排除法锁死唯一解。</div>"
   },
   {
     "id": 3,
@@ -402,12 +407,13 @@ const paraphraseData = [
       "paraphrase",
       "trap"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`In large concentrations, it can spoil the taste of the product contained in the bottle. The result has been a gradual yet steady move ... to aluminium screw caps.`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 Q6 填空题 (taste)",
-    "question": "`do not affect the [taste] of the bottle's contents`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 逆向因果改写 + 🧩 词性心智自欺】**<br>误填 steady。视线被定位词 aluminium screw caps 旁的 steady 吸引；侥幸自欺以为 steady 是名词“稳定性”（真实名词为 stability）；且放弃了对否定词 do not affect 的逆向回溯（对应前文两句 spoil the taste）。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**词性卡尺与长距离回溯**：the [名词] of 词性底线绝不动摇；遇否定免除词（not affect, prevent, avoid），答案词 90% 在定位词**向上回溯 1–3 句**。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 Q9 人名配对 (A · Kanayo F. Nwanze)",
+    "question": "`Improvements to infrastructure can have a major impact on risk for farmers.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`In his essay, Kanayo F. Nwanze ... argued that governments can significantly reduce risks for farmers by providing basic services like roads to get produce more efficiently to markets, or water and food storage facilities to reduce losses.` (Para D)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 上下义具象化改写】**<br>误选 D。自查归因：Para D 的 A 已被误贴给 Q6，导致 Q9 连锁错位；其实已知 `infrastructure` 指道路等基础建设，定位到 Para D 的道路与储水储粮设施即可直接锁 A。<br>核心可复用改写：① `Improvements to infrastructure (基础设施改善)` ↔ `providing basic services like roads ... or water and food storage facilities (提供道路及水粮存储等基础服务设施)`；② `major impact on risk (对风险产生重大影响)` ↔ `significantly reduce risks (显著降低风险)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**抽象概念具象化雷达**：题干出现 `infrastructure` 等上位大词，立刻在原文搜寻具体硬件清单（`roads / water / storage facilities`），一旦双核（硬件设施 + 降风险）同时命中即刻锁定人名，严防张冠李戴。</div>"
   },
   {
     "id": 4,
@@ -415,62 +421,66 @@ const paraphraseData = [
       "paraphrase",
       "trap"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`its traditional image is more in keeping with that of the type of high-quality goods`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 Q9 填空题 (image)",
-    "question": "`suit the [image] of quality products`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 核心改写 + 🔍 代词回跳漏看】**<br>误填 type。视线被最近的名词 type 诱捕，顺从中文语感自我欺骗；核心改写：suit 等同于 in keeping with；忽视了代词 that 精准回指句首主语核心词 image。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**代词主格回跳法则**：定位句中出现 that of B 时，空格若询问 B 的属性，答案必然回跳至句首主词，严禁就近抓取修饰词 type。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 Q10–11 五选二多选 (D, E)",
+    "question": "`Which TWO problems are mentioned which affect farmers with small farms in developing countries?` → 正解 `D. the effects of changing weather patterns` + `E. having to sell their goods to intermediary buyers` (误选 A 漏 E)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...climate change increases the magnitude and the frequency of extreme weather events, which increase smallholder vulnerability.` (Para G) ｜ `...market price volatility is often worsened by the presence of intermediary purchasers who, taking advantage of farmers' vulnerability, dictate prices.` (Para I)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 选项核心生词盲区 + 🎯 具象词同义替换】**<br>误选 A、对选 D。自查归因：精准用 `small farms` ↔ `smallholders / small-scale producers` 锁定 Para G 拿下 D 并顺藤往下读，但因不认识选项 E 的 `intermediary`（中间商），且后面 Para I 省略了主题词 `small farms` 又隔着一整段 H，导致漏选 E 而误选 A。<br>核心可复用改写：① `farmers with small farms (小农户)` ↔ `smallholders / small-scale producers`；② `intermediary buyers (中间采购商)` ↔ `intermediary purchasers (中间采购方)`；③ `changing weather patterns` ↔ `climate change / extreme weather events`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**跨段反向定位与结构重合破局**：**题干定主题，选项定坐标；五选二答案常跨段远距离分布，必须用右侧高亮的 5 个选项实词扫到底不早停**；遇选项生词（`intermediary`）切忌直接放弃，一旦原文原词复现该生词且紧跟中心词改写（`buyers` ↔ `purchasers`），即可反向排除无中生有的干扰项稳锁正解。</div>"
   },
   {
     "id": 5,
     "tags": [
-      "expansion"
+      "paraphrase",
+      "trap"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`poor conductor of heat and sound`**<br>`(phrase 热与声音的不良导体)`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 🏆 9.0 拓展 · 物理特性",
-    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`thermal and acoustic insulation`**<br>`(n. [U] 隔热与隔音材料)`",
-    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>科技、建筑与新材料类文章中，考官极度热衷于把“绝缘/隔绝（insulation）”与“不良导体（poor conductor）”进行跨学科等价改写。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 Q12–13 五选二多选 (C, D)",
+    "question": "`Which TWO actions are recommended for improving conditions for farmers?` → 正解 `C. organising co-operation between a wide range of interested parties` + `D. encouraging consumers to take a financial stake in farming` (误选 A 漏 C)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`Others, like Marcel Vernooij and Marcel Beukeboom, suggested that in order to 'apply what we already know', all stakeholders, including business, government, scientists and civil society, must work together, starting at the beginning of the value chain.` (Para H) ｜ `...community-supported agriculture, where consumers invest in local farmers by subscription and guarantee producers a fair price...` (Para I)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 熟词僻义商业盲区 (`interested parties`) + ⚖️ 方向动词漏看陷阱 (`reducing`)】**<br>误选 A、对选 D。自查归因：① 看到 Para I 鼓励消费者认购锁定 D；② 误把选项 C 的 `interested parties` 当成“政党（共和党/民主党）”，导致完全无法与 Para H 的 `all stakeholders` 接通；③ 看到原文多处提及 `food stocks / storage` 且用职场商业常识脑补“减少食物储备=省仓储成本”就误选了 A，漏看了动词方向 `reducing`（缩减）与原文无据的红线。<br>核心可复用改写：① `a wide range of interested parties (广泛的利益相关方)` ↔ `all stakeholders, including business, government, scientists and civil society (企业/政府/科学家/公民社会等全部利益相关者)`；② `organising co-operation (组织合作)` ↔ `must work together (通力协作)`；③ `take a financial stake in farming` ↔ `invest in local farmers by subscription`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**商业熟词僻义与方向动词一票否决**：① 永久刻录法律/商业高频搭配 `interested parties` = `stakeholders`（利益相关方，`party` 指“一方/当事方”，绝非仅指派对或政党）；② 看到选项含原文熟词（如 `food stocks`），第一时间盯死其前方动词方向（`reducing` 缩减 vs 提供/建立），方向不对直接排除。</div>"
   },
   {
     "id": 6,
     "tags": [
       "expansion"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`support wildlife habitats and prevent land degradation`**<br>`(phrase 庇护野生动植物栖息地并预防土地退化)`</div>",
-    "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 🏆 9.0 拓展 · 生态环保",
-    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`aid biodiversity and stop desertification`**<br>`(phrase 促进生物多样性并遏制荒漠化)`",
-    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>环境生态类文章标准考法：动词 aid 换 support，stop 换 prevent，专有名词“沙漠化”用解释性学术短语“土地退化（land degradation）”替换。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 🏆 9.0 拓展 · 商业与公共治理",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`a wide range of interested parties`**<br>`(phrase 广泛的利益相关方)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`all stakeholders`**<br>`(phrase 全体利益相关者)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>跨国企业董事会、法务合规与雅思阅读商业/政策类文章核心同义词对，考官专门用 `parties` 的“当事方”熟词僻义设障。</div>"
   },
   {
     "id": 7,
     "tags": [
-      "paraphrase",
-      "trap"
+      "expansion"
     ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...look for antiques to sell at a profit.`</div>",
-    "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 Q14 填空题 (antiques)",
-    "question": "`The writer mentions collecting [antiques] as an example of collecting in order to make money.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 词性自造 + 恐慌自毁语法】**<br>误填 selling。生词 antiques 产生恐慌，害怕填陌生词，强行脑补动名词 selling 是“买卖物”实体商品名词填入，自毁语法；核心对应：make money $\\Longleftrightarrow$ sell at a profit。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**自造词性停手铁律**：机考填空绝不考生僻动名词转实体商品；内心一旦开始找理由辩解“这个动词 ing 能不能当名词”，立即停手找原文实体名词。</div>"
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P1",
+    "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
+    "source": "C12-T2-P1 🏆 9.0 拓展 · 市场与定价机制",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`market price volatility / dictate prices`**<br>`(phrase 市场价格剧烈波动 / 操纵定价)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`unstable market prices / control pricing unilaterally`**<br>`(phrase 价格不稳定 / 单方面控制定价)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>农业贸易、供应链与宏观经济类文章高频考点，直接体现中间商与生产者之间的议价权博弈。</div>"
   },
   {
     "id": 8,
     "tags": [
-      "paraphrase",
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...another potential reason for it – or, perhaps, a result of collecting – is its educational value. Stamp collecting opens a window to other countries...`</div>",
-    "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 Q20 填空题 (educational)",
-    "question": "`Stamp collecting may be [educational] because it provides facts about different countries.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 论证主旨偏离 + 擅自改词】**<br>误填 valuable。看到 educational value 抓取 valuable；题干后半句 because it provides facts... 展开全为开阔眼界、获取事实知识的教育认知功能，与金钱价值无关；且违背了直接摘取原文原词原则。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**从句逻辑与原词摘取法则**：看清后置原因从句究竟在解释哪一个属性；原文已有现成形容词 educational 时，绝不自行派生变词。</div>"
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q1 判断题 (NOT GIVEN)",
+    "question": "`The cork oak has the thickest bark of any living tree.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...a remarkable bark ... grows up to 20 cm in thickness...`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 无横向对比最高级】**<br>原文仅陈述厚度可达 20 厘米的客观事实数据，完全没有在地球所有活树种中做横向厚度对比统计；做题时由于看到 thickest 与生词 bark 产生慌乱，凭直觉误选 FALSE。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无对比数据最高级法则**：题干强加最高级（the thickest / the most）而原文仅有客观数据未做横向对比的，100% 秒选 **NOT GIVEN**。</div>"
   },
   {
     "id": 9,
@@ -479,72 +489,80 @@ const paraphraseData = [
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...to show the collector's individualism ... conveying their belief that they must be interesting themselves.`</div>",
-    "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 Q25 判断题 (TRUE)",
-    "question": "`Someone who collects unusual objects may want others to think he or she is also unusual.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 9.0 高阶交际动词受众改写 + 🛡️ 过度防守】**<br>误选 NOT GIVEN。因原文未出现 others 单词而机械防守不敢选 TRUE；实则 show (展示) 与 convey (传达) 属于天然指向外界受众的双向交际动词，客体必然指向外界他人，语义 100% 对齐。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**外向交际动词判定法则**：凡原文出现 show, display, convey, express 等对外展现动作，题干转化为 want others to think 属于合法等价转换，大胆选 **TRUE**。</div>"
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q5 判断题 (TRUE)",
+    "question": "`The only way to remove the bark from cork oak trees is by hand.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`No mechanical means of stripping bark has ever been invented, so the job is done by teams of highly skilled workers.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 客观改写 + 🛡️ 过度防守陷阱】**<br>题干出现极端绝对词 The only way，考场上触发对绝对词的习惯性怀疑；忽视了原文 No mechanical means has ever been invented（从未发明过机械手段）在逻辑上彻底排除了机器可能，由熟练工人操作即为唯一纯手工方式。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**全称否定双重排他法则**：题干虽有极端词 the only way，若原文给出了全称否定（No mechanical means...）清空了替代可能，绝对词 100% 成立，坚决选 **TRUE**。</div>"
   },
   {
     "id": 10,
-    "tags": [
-      "expansion"
-    ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`hunt for cheap goods to sell at a profit`**<br>`(phrase 搜寻廉价物品以牟利)`</div>",
-    "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 🏆 9.0 拓展 · 商业淘货",
-    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`search for bargains in antique shops`**<br>`(phrase 在古董店搜寻特价商品)`",
-    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>经济消费与商业贸易类文章高频改写：淘便宜货（bargains）直接等同于寻觅低价品（hunt for cheap goods）。</div>"
-  },
-  {
-    "id": 11,
-    "tags": [
-      "expansion"
-    ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`create structure to gain psychological security`**<br>`(phrase 构建结构体系以获得心理安全感)`</div>",
-    "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 🏆 9.0 拓展 · 心理秩序",
-    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`bring order into an otherwise chaotic world`**<br>`(phrase 在混乱世界中建立秩序)`",
-    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>人文社科与心理学篇章中，把人类收集、分类行为上升为“在混沌中建立秩序（bring order）”，对应获取“心理安全感与掌控力（psychological security）”。</div>"
-  },
-  {
-    "id": 12,
     "tags": [
       "paraphrase",
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`I took my cue from the title of the course: 'Principles of Marketing' ... a subject matter can have principles in the sense of being codified, having rules ... without being principled in the sense of being ethical.`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q29 标题配对 (Heading)",
-    "question": "`Paragraph C`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 语言双关巧思与核心改写 (误选 vii)】**<br>• **作者双关巧思与两重含义**：作者借课名 `Principles of Marketing` 玩了名词 `principles` 与派生形容词 `principled` 的双关发问 `Is marketing principled?`。<br>① **第一重含义（技术规则）**：名词 `principles` = `codified, having rules`（如同足球、象棋般的成文操作规律与行业套路）；<br>② **第二重含义（道德操守）**：形容词 `principled` = `ethical`（有良心操守的、合乎伦理正义的，原文直接注明 `=ethical`）。<br>• **同义改写链**：`title of the course` $\\Longleftrightarrow$ `course title`；两层独立定义 (`in the sense of A ... in the sense of B`) $\\Longleftrightarrow$ `two meanings`。对应正确项 **ii**。误选 vii 是把 F 段的名称排比对照提前挪用。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**标题定性与复数线索法则**：选 Heading 紧扣作者发问主线而不是局部名词；选项若含 `two meanings` 等复数词，原文必有两重对称的内涵界定 (`in the sense of codified ... in the sense of ethical`)。对应正确项 **ii**。</div>"
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q6 填空题 (taste)",
+    "question": "`do not affect the [taste] of the bottle's contents`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`In large concentrations, it can spoil the taste of the product contained in the bottle. The result has been a gradual yet steady move ... to aluminium screw caps.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 逆向因果改写 + 🧩 词性心智自欺】**<br>误填 steady。视线被定位词 aluminium screw caps 旁的 steady 吸引；侥幸自欺以为 steady 是名词“稳定性”（真实名词为 stability）；且放弃了对否定词 do not affect 的逆向回溯（对应前文两句 spoil the taste）。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**词性卡尺与长距离回溯**：the [名词] of 词性底线绝不动摇；遇否定免除词（not affect, prevent, avoid），答案词 90% 在定位词**向上回溯 1–3 句**。</div>"
+  },
+  {
+    "id": 11,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 Q9 填空题 (image)",
+    "question": "`suit the [image] of quality products`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`its traditional image is more in keeping with that of the type of high-quality goods`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 核心改写 + 🔍 代词回跳漏看】**<br>误填 type。视线被最近的名词 type 诱捕，顺从中文语感自我欺骗；核心改写：suit 等同于 in keeping with；忽视了代词 that 精准回指句首主语核心词 image。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**代词主格回跳法则**：定位句中出现 that of B 时，空格若询问 B 的属性，答案必然回跳至句首主词，严禁就近抓取修饰词 type。</div>"
+  },
+  {
+    "id": 12,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 🏆 9.0 拓展 · 物理特性",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`thermal and acoustic insulation`**<br>`(n. [U] 隔热与隔音材料)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`poor conductor of heat and sound`**<br>`(phrase 热与声音的不良导体)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>科技、建筑与新材料类文章中，考官极度热衷于把“绝缘/隔绝（insulation）”与“不良导体（poor conductor）”进行跨学科等价改写。</div>"
   },
   {
     "id": 13,
     "tags": [
-      "paraphrase"
+      "expansion"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`someone could use the very same knowledge of means to achieve a much less noble end ... But we would not call that firefighting. We have a separate word for it: arson. Similarly ... marketing ... fraud. Doctor and poisoner ... medicine, murder.`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q32 标题配对 (Heading)",
-    "question": "`Paragraph F`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 篇章结构对称改写 (Different names for different outcomes)】**<br>核心改写：手段相同而目的与结果不同 (`divergent ends / much less noble end` $\\Longleftrightarrow$ `different outcomes`)，人类语言使用不同词汇分类定性 (`separate word / another term / we would say one is... other is...` $\\Longleftrightarrow$ `different names`)。三组并列对称排比秒杀。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**并列排比与抽象归纳法则**：段落连续出现 A vs B、C vs D、E vs F 的命名对比时，直接抽象上升为 `different names for different outcomes`。对应正确项 **vii**。</div>"
+    "passage_code": "C12-T1-P1",
+    "passage_name": "The Cork Oak (软木橡树)",
+    "source": "C12-T1-P1 🏆 9.0 拓展 · 生态环保",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`aid biodiversity and stop desertification`**<br>`(phrase 促进生物多样性并遏制荒漠化)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`support wildlife habitats and prevent land degradation`**<br>`(phrase 庇护野生动植物栖息地并预防土地退化)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>环境生态类文章标准考法：动词 aid 换 support，stop 换 prevent，专有名词“沙漠化”用解释性学术短语“土地退化（land degradation）”替换。</div>"
   },
   {
     "id": 14,
     "tags": [
+      "paraphrase",
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`A student can prepare for a career in resort management, engineering, interior design, accounting, music, law enforcement, you name it.`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q37 判断题 (NOT GIVEN)",
-    "question": "`It is difficult to attract students onto courses that do not focus on a career.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 常识脑补与反向无中生有 (误选 YES)】**<br>原文仅在 A 段客观陈述大学提供了丰富的职业培训课程，完全没有提及“非职业课程”的招生难易程度。考场上凭社会生活常识主观脑补“功利时代非职业课程一定很难招生”从而掉入大坑。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无推导无脑补法则**：雅思阅读只认字面直接证据；陈述正面事实 A（职业课程很多），题干断言反面 B 的情况（非职业课程很难招人），字面未横向对比，100% 秒选 **NOT GIVEN**。</div>"
+    "passage_code": "C12-T1-P2",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q14 填空题 (antiques)",
+    "question": "`The writer mentions collecting [antiques] as an example of collecting in order to make money.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...look for antiques to sell at a profit.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 词性自造 + 恐慌自毁语法】**<br>误填 selling。生词 antiques 产生恐慌，害怕填陌生词，强行脑补动名词 selling 是“买卖物”实体商品名词填入，自毁语法；核心对应：make money $\\Longleftrightarrow$ sell at a profit。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**自造词性停手铁律**：机考填空绝不考生僻动名词转实体商品；内心一旦开始找理由辩解“这个动词 ing 能不能当名词”，立即停手找原文实体名词。</div>"
   },
   {
     "id": 15,
@@ -553,36 +571,39 @@ const paraphraseData = [
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`Naturally, the course is intended for prospective arson investigators ... But wouldn't this also be the perfect course for prospective arsonists to sign up for?`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q38 判断题 (YES)",
-    "question": "`The 'Arson for Profit' course would be useful for people intending to set fire to buildings.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 修辞反问肯定 + 🛡️ 道德审查心智自欺 (误选 NO)】**<br>核心改写：`perfect course to sign up for` $\\Longleftrightarrow$ `useful`。考场心智漏洞：被“大学课程绝不能用来帮助犯罪分子”的道德正义感蒙蔽，不敢承认客观上技术知识对纵火犯非常有用。作者反问句本身表达强烈肯定。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**抛弃道德审查与反问意图法则**：雅思考察文本逻辑而非社会道德；作者使用修辞反问 `wouldn't this also be the perfect course...` 即表达绝对肯定态度，坚决判定为 **YES**。</div>"
+    "passage_code": "C12-T1-P2",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q20 填空题 (educational)",
+    "question": "`Stamp collecting may be [educational] because it provides facts about different countries.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...another potential reason for it – or, perhaps, a result of collecting – is its educational value. Stamp collecting opens a window to other countries...`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 论证主旨偏离 + 擅自改词】**<br>误填 valuable。看到 educational value 抓取 valuable；题干后半句 because it provides facts... 展开全为开阔眼界、获取事实知识的教育认知功能，与金钱价值无关；且违背了直接摘取原文原词原则。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**从句逻辑与原词摘取法则**：看清后置原因从句究竟在解释哪一个属性；原文已有现成形容词 educational 时，绝不自行派生变词。</div>"
   },
   {
     "id": 16,
-    "tags": [
-      "trap"
-    ],
-    "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`My point is not to criticize academic programs in fire science: they are highly welcome as part of the increasing professionalization of this and many other occupations.`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q39 判断题 (NO)",
-    "question": "`Fire science courses are too academic to help people to be good at the job of firefighting.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 核心评价直接对立冲突 (误选 NOT GIVEN)】**<br>题干断言“课程过于学术以至于无助于做好消防”（负面贬损否定）；原文作者明确指出“这些学术课程极受欢迎，是提升职业专业化不可或缺的一部分”（正面高度肯定）。二者对课程价值的定性直接对立。考场因题干带有 too academic 犹豫不敢判假。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**正向肯定 vs 负向贬损矛盾法则**：原文 `highly welcome / increasing professionalization` 与题干 `too academic to help` 产生实质性对立，只要价值评价相反，坚决秒杀 **NO**。</div>"
-  },
-  {
-    "id": 17,
     "tags": [
       "paraphrase",
       "trap"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`When I ask fire science students to articulate the end, or purpose, of their field, they eventually generalize to something like, 'The safety and welfare of society,' which seems right.`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 Q40 判断题 (NO)",
-    "question": "`The writer's fire science students provided a detailed definition of the purpose of their studies.`",
-    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 经典对立反义词陷阱 (detailed vs generalize) (误选 YES)】**<br>核心对立：题干称学生提供了 `detailed definition`（详细具体的定义）；而原文明确指出学生最终只是 `generalize to something like...`（笼统概括/大而化之为像...）。英语学术体系中 `detailed` 与 `generalize` 属于绝对反义词，字面完全冲突。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**详细 vs 笼统经典反义法则**：将原文的笼统概括 (`generalize / broad idea`) 篡改为具体详尽 (`detailed / specific`)，属于考官最隐蔽的反义词考点，坚决选 **NO**。</div>"
+    "passage_code": "C12-T1-P2",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 Q25 判断题 (TRUE)",
+    "question": "`Someone who collects unusual objects may want others to think he or she is also unusual.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`...to show the collector's individualism ... conveying their belief that they must be interesting themselves.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 9.0 高阶交际动词受众改写 + 🛡️ 过度防守】**<br>误选 NOT GIVEN。因原文未出现 others 单词而机械防守不敢选 TRUE；实则 show (展示) 与 convey (传达) 属于天然指向外界受众的双向交际动词，客体必然指向外界他人，语义 100% 对齐。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**外向交际动词判定法则**：凡原文出现 show, display, convey, express 等对外展现动作，题干转化为 want others to think 属于合法等价转换，大胆选 **TRUE**。</div>"
+  },
+  {
+    "id": 17,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P2",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 🏆 9.0 拓展 · 商业淘货",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`search for bargains in antique shops`**<br>`(phrase 在古董店搜寻特价商品)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`hunt for cheap goods to sell at a profit`**<br>`(phrase 搜寻廉价物品以牟利)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>经济消费与商业贸易类文章高频改写：淘便宜货（bargains）直接等同于寻觅低价品（hunt for cheap goods）。</div>"
   },
   {
     "id": 18,
@@ -590,22 +611,118 @@ const paraphraseData = [
       "expansion"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`technical knowledge can serve divergent outcomes`**<br>`(phrase 相同技术知识可导向截然相反的伦理结果)`</div>",
-    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 🏆 9.0 拓展 · 伦理两分",
-    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`means versus ends`**<br>`(phrase 手段与目的的伦理辨析)`",
-    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>哲学与社科长文中，考官极度热衷于将康德伦理学中“手段（means）”与“目的（ends）”的对立，与“专业技术无善恶、用途善恶取决于目的”进行跨学科等价改写。</div>"
+    "passage_code": "C12-T1-P2",
+    "passage_name": "Collecting as a hobby (收藏爱好)",
+    "source": "C12-T1-P2 🏆 9.0 拓展 · 心理秩序",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`bring order into an otherwise chaotic world`**<br>`(phrase 在混乱世界中建立秩序)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`create structure to gain psychological security`**<br>`(phrase 构建结构体系以获得心理安全感)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>人文社科与心理学篇章中，把人类收集、分类行为上升为“在混沌中建立秩序（bring order）”，对应获取“心理安全感与掌控力（psychological security）”。</div>"
   },
   {
     "id": 19,
     "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q29 标题配对 (Heading)",
+    "question": "`Paragraph C`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`I took my cue from the title of the course: 'Principles of Marketing' ... a subject matter can have principles in the sense of being codified, having rules ... without being principled in the sense of being ethical.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 语言双关巧思与核心改写 (误选 vii)】**<br>• **作者双关巧思与两重含义**：作者借课名 `Principles of Marketing` 玩了名词 `principles` 与派生形容词 `principled` 的双关发问 `Is marketing principled?`。<br>① **第一重含义（技术规则）**：名词 `principles` = `codified, having rules`（如同足球、象棋般的成文操作规律与行业套路）；<br>② **第二重含义（道德操守）**：形容词 `principled` = `ethical`（有良心操守的、合乎伦理正义的，原文直接注明 `=ethical`）。<br>• **同义改写链**：`title of the course` $\\Longleftrightarrow$ `course title`；两层独立定义 (`in the sense of A ... in the sense of B`) $\\Longleftrightarrow$ `two meanings`。对应正确项 **ii**。误选 vii 是把 F 段的名称排比对照提前挪用。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**标题定性与复数线索法则**：选 Heading 紧扣作者发问主线而不是局部名词；选项若含 `two meanings` 等复数词，原文必有两重对称的内涵界定 (`in the sense of codified ... in the sense of ethical`)。对应正确项 **ii**。</div>"
+  },
+  {
+    "id": 20,
+    "tags": [
+      "paraphrase"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q32 标题配对 (Heading)",
+    "question": "`Paragraph F`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`someone could use the very same knowledge of means to achieve a much less noble end ... But we would not call that firefighting. We have a separate word for it: arson. Similarly ... marketing ... fraud. Doctor and poisoner ... medicine, murder.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 篇章结构对称改写 (Different names for different outcomes)】**<br>核心改写：手段相同而目的与结果不同 (`divergent ends / much less noble end` $\\Longleftrightarrow$ `different outcomes`)，人类语言使用不同词汇分类定性 (`separate word / another term / we would say one is... other is...` $\\Longleftrightarrow$ `different names`)。三组并列对称排比秒杀。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**并列排比与抽象归纳法则**：段落连续出现 A vs B、C vs D、E vs F 的命名对比时，直接抽象上升为 `different names for different outcomes`。对应正确项 **vii**。</div>"
+  },
+  {
+    "id": 21,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q37 判断题 (NOT GIVEN)",
+    "question": "`It is difficult to attract students onto courses that do not focus on a career.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`A student can prepare for a career in resort management, engineering, interior design, accounting, music, law enforcement, you name it.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 常识脑补与反向无中生有 (误选 YES)】**<br>原文仅在 A 段客观陈述大学提供了丰富的职业培训课程，完全没有提及“非职业课程”的招生难易程度。考场上凭社会生活常识主观脑补“功利时代非职业课程一定很难招生”从而掉入大坑。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无推导无脑补法则**：雅思阅读只认字面直接证据；陈述正面事实 A（职业课程很多），题干断言反面 B 的情况（非职业课程很难招人），字面未横向对比，100% 秒选 **NOT GIVEN**。</div>"
+  },
+  {
+    "id": 22,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q38 判断题 (YES)",
+    "question": "`The 'Arson for Profit' course would be useful for people intending to set fire to buildings.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`Naturally, the course is intended for prospective arson investigators ... But wouldn't this also be the perfect course for prospective arsonists to sign up for?`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 修辞反问肯定 + 🛡️ 道德审查心智自欺 (误选 NO)】**<br>核心改写：`perfect course to sign up for` $\\Longleftrightarrow$ `useful`。考场心智漏洞：被“大学课程绝不能用来帮助犯罪分子”的道德正义感蒙蔽，不敢承认客观上技术知识对纵火犯非常有用。作者反问句本身表达强烈肯定。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**抛弃道德审查与反问意图法则**：雅思考察文本逻辑而非社会道德；作者使用修辞反问 `wouldn't this also be the perfect course...` 即表达绝对肯定态度，坚决判定为 **YES**。</div>"
+  },
+  {
+    "id": 23,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q39 判断题 (NO)",
+    "question": "`Fire science courses are too academic to help people to be good at the job of firefighting.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`My point is not to criticize academic programs in fire science: they are highly welcome as part of the increasing professionalization of this and many other occupations.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 核心评价直接对立冲突 (误选 NOT GIVEN)】**<br>题干断言“课程过于学术以至于无助于做好消防”（负面贬损否定）；原文作者明确指出“这些学术课程极受欢迎，是提升职业专业化不可或缺的一部分”（正面高度肯定）。二者对课程价值的定性直接对立。考场因题干带有 too academic 犹豫不敢判假。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**正向肯定 vs 负向贬损矛盾法则**：原文 `highly welcome / increasing professionalization` 与题干 `too academic to help` 产生实质性对立，只要价值评价相反，坚决秒杀 **NO**。</div>"
+  },
+  {
+    "id": 24,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 Q40 判断题 (NO)",
+    "question": "`The writer's fire science students provided a detailed definition of the purpose of their studies.`",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`When I ask fire science students to articulate the end, or purpose, of their field, they eventually generalize to something like, 'The safety and welfare of society,' which seems right.`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 经典对立反义词陷阱 (detailed vs generalize) (误选 YES)】**<br>核心对立：题干称学生提供了 `detailed definition`（详细具体的定义）；而原文明确指出学生最终只是 `generalize to something like...`（笼统概括/大而化之为像...）。英语学术体系中 `detailed` 与 `generalize` 属于绝对反义词，字面完全冲突。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**详细 vs 笼统经典反义法则**：将原文的笼统概括 (`generalize / broad idea`) 篡改为具体详尽 (`detailed / specific`)，属于考官最隐蔽的反义词考点，坚决选 **NO**。</div>"
+  },
+  {
+    "id": 25,
+    "tags": [
       "expansion"
     ],
     "test": "C12-T1",
-    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`illegal behavior aided by higher education`**<br>`(phrase 借助高等教育专业赋能渗透的违法犯罪行径)`</div>",
+    "passage_code": "C12-T1-P3",
+    "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
+    "source": "C12-T1-P3 🏆 9.0 拓展 · 伦理两分",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`means versus ends`**<br>`(phrase 手段与目的的伦理辨析)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`technical knowledge can serve divergent outcomes`**<br>`(phrase 相同技术知识可导向截然相反的伦理结果)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>哲学与社科长文中，考官极度热衷于将康德伦理学中“手段（means）”与“目的（ends）”的对立，与“专业技术无善恶、用途善恶取决于目的”进行跨学科等价改写。</div>"
+  },
+  {
+    "id": 26,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T1",
+    "passage_code": "C12-T1-P3",
     "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
     "source": "C12-T1-P3 🏆 9.0 拓展 · 专业异化",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`double-edged sword of professionalization`**<br>`(phrase 职业专业化的双刃剑效应)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`illegal behavior aided by higher education`**<br>`(phrase 借助高等教育专业赋能渗透的违法犯罪行径)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>高等教育与法学交叉长文核心母题：专业技能培训在提升行业水准的同时，若无道德约束，会反向成为高智商犯罪的完美工具（`creep into every aspect of public life`）。</div>"
   }
 ];
