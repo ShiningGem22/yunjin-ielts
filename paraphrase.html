@@ -349,13 +349,14 @@
       <button id="btnTagAll" class="quick-chip active" onclick="setTagFilter('all')">全部考点</button>
       <button id="btnTagParaphrase" class="quick-chip" onclick="setTagFilter('paraphrase')">📖 客观真改写</button>
       <button id="btnTagTrap" class="quick-chip" onclick="setTagFilter('trap')">⚖️ 错题陷阱与心智</button>
-      <button id="btnTagExpansion" class="quick-chip" onclick="setTagFilter('expansion')">🏆 9.0 考官拓展</button>
+      <button id="btnTagExpansion" class="quick-chip" onclick="setTagFilter('expansion')">🏆 AI 9.0 增补</button>
     </div>
     <div class="filter-row">
       <span class="filter-label">篇章战场:</span>
       <button class="filter-chip active" data-src="all" onclick="setPassageFilter('all')">全部篇章</button>
       <button class="filter-chip" data-src="C12-T2" onclick="setPassageFilter('C12-T2')" style="border-color:#f59e0b; color:#f59e0b; font-weight:bold;">🔥 C12-T2 全套</button>
       <button class="filter-chip" data-src="C12-T2-P1" onclick="setPassageFilter('C12-T2-P1')" style="border-color:#f59e0b;">📖 T2-P1 农业风险</button>
+      <button class="filter-chip" data-src="C12-T2-P2" onclick="setPassageFilter('C12-T2-P2')" style="border-color:#f59e0b;">📖 T2-P2 失落之城</button>
       <button class="filter-chip" data-src="C12-T1" onclick="setPassageFilter('C12-T1')" style="border-color:#38bdf8; color:#38bdf8; font-weight:bold;">🔥 C12-T1 全套</button>
       <button class="filter-chip" data-src="C12-T1-P1" onclick="setPassageFilter('C12-T1-P1')" style="border-color:#38bdf8;">📖 P1 软木橡树</button>
       <button class="filter-chip" data-src="C12-T1-P2" onclick="setPassageFilter('C12-T1-P2')" style="border-color:#38bdf8;">📖 P2 收藏爱好</button>
@@ -451,7 +452,7 @@ const paraphraseData = [
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
     "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
-    "source": "C12-T2-P1 🏆 9.0 拓展 · 商业与公共治理",
+    "source": "C12-T2-P1 🏆 AI 9.0 增补 · 商业与公共治理",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`a wide range of interested parties`**<br>`(phrase 广泛的利益相关方)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`all stakeholders`**<br>`(phrase 全体利益相关者)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>跨国企业董事会、法务合规与雅思阅读商业/政策类文章核心同义词对，考官专门用 `parties` 的“当事方”熟词僻义设障。</div>"
@@ -464,13 +465,121 @@ const paraphraseData = [
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
     "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
-    "source": "C12-T2-P1 🏆 9.0 拓展 · 市场与定价机制",
+    "source": "C12-T2-P1 🏆 AI 9.0 增补 · 市场与定价机制",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`market price volatility / dictate prices`**<br>`(phrase 市场价格剧烈波动 / 操纵定价)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`unstable market prices / control pricing unilaterally`**<br>`(phrase 价格不稳定 / 单方面控制定价)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>农业贸易、供应链与宏观经济类文章高频考点，直接体现中间商与生产者之间的议价权博弈。</div>"
   },
   {
     "id": 8,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 Q18 段落标题 (i)",
+    "question": "`Paragraph E → i. Different accounts of the same journey` (误选 vii)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`We should remember, however, that Lost City of the Incas is a work of hindsight, not written until 1948, many years after his journey. His journal entries of the time reveal a much more gradual appreciation of his achievement.` (Para E)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 转折后双文本对比 + 🧩 熟词僻义 (`accounts`)】**<br>误选 `vii`。自查归因：受劣质机器翻译干扰，忽略 `however` 后“1948 年事后追忆之作”与“当时日记记录”之间的态度反差。<br>核心可复用改写：① `Different accounts of the same journey (同一旅程的不同记述)` ↔ `a work of hindsight (1948) ... vs His journal entries of the time (事后回忆录 vs 当时日记)`；② `accounts (n. [C] 记述/报道)` ↔ `work of hindsight / journal entries`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**转折后双文本锚点与 `account` 僻义**：段落中出现 `however` 对比两份材料或两个时间点的记录，直接锁死 `different accounts`；永久记住 `account` 在阅读中常指“记述/说明”。</div>"
+  },
+  {
+    "id": 9,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 Q19 段落标题 (vii)",
+    "question": "`Paragraph F → vii. Bingham publishes his theory` (误选 i)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`When he came to write the National Geographic magazine article that broke the story to the world in April 1913, he knew he had to produce a big idea. He wondered whether it could have been the birthplace of the very first Inca, Manco the Great, and whether it could also have been what chroniclers described as 'the last city of the Incas'.` (Para F)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 新闻高频短语盲区 (`break the story`) + 🎯 动作/概念归纳】**<br>误选 `i`。自查归因：能定位到写文章与 `big idea`，但不认识 `broke the story to the world`（向世界首发报道/公开发表），不敢直选 `publishes`。<br>核心可复用改写：① `publishes (vt. 发表/公布)` ↔ `write the National Geographic magazine article that broke the story to the world (撰写向全球首发该消息的国家地理杂志文章)`；② `his theory (他的假说理论)` ↔ `produce a big idea / wondered whether... (提出宏大设想/推测是否……)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**新闻发布搭配与假说句打包**：刻录 `break the story (to the world)` = `publish`（公开发表/首发）；后文连续用 `wondered whether...` 提出未经证实的推测，整体对应 `theory`。</div>"
+  },
+  {
+    "id": 10,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 Q20 段落标题 (iii)",
+    "question": "`Paragraph G → iii. A common belief` (误选 ii · Bingham gains support)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`An idea which has gained wide acceptance over the past few years is that Machu Picchu was a moya, a country estate built by an Inca emperor to escape the cold winters of Cusco, where the elite could enjoy monumental architecture and spectacular views.` (Para G)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 主角滤镜脑补 + 🔍 原词形态诱捕 (`gained`→`gains`)】**<br>草稿纸排除法已成功收窄至 `ii` 与 `iii`，但因“Bingham 是主角”的心智脑补加上被 `gained` 诱导去匹配 `gains`，误选 `Bingham gains support`。<br>核心可复用改写：① `A common belief (一种普遍看法)` ↔ `An idea which has gained wide acceptance (一个获得广泛认同的观点)`；② `belief (n. [C] 看法/观点)` ↔ `An idea (一个观点)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**排除收窄后严核主语**：Heading 剩最后两个选项二选一时，先核查选项主语是否在段落出现（Para G 主语是 `An idea`，通篇未提 Bingham 获支持）；`gained wide acceptance` 指观点被学界接受，而非个人获支持。</div>"
+  },
+  {
+    "id": 11,
+    "tags": [
+      "trap"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 Q24 判断题 (NOT GIVEN)",
+    "question": "`Bingham returned to Machu Picchu in order to find evidence to support his theory.` (误选 TRUE)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`原文未提及 Bingham 重返马丘比丘的具体动机或目的（既未证实也未否认是为了寻找支持其理论的证据）。`</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 目的因果常识脑补陷阱】**<br>自查归因：未精准回文定位，仅凭 Para F 读到的 `write book / big idea` 形成模糊印象，在考场上顺手脑补“重返肯定是为了找支持理论的证据”。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**顺序夹逼与目的因果红线**：判断题 99% 严格按原文顺序出题，用前后题锁定区间；凡题干出现 `in order to / because` 等目的因果断言而原文未明说动机的，100% 秒选 **NOT GIVEN**。</div>"
+  },
+  {
+    "id": 12,
+    "tags": [
+      "paraphrase",
+      "trap"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 Q25 句子填空 (rubber)",
+    "question": "`The track that took Bingham down the Urubamba valley had been created for the transportation of [rubber].` (误填 travellers)",
+    "passage": "<div style='margin-bottom:6px;'><strong>📖 原文实际证据：</strong><br>`When Bingham and his team set off down the Urubamba in late July, they had an advantage over travellers who had preceded them: a track had recently been blasted down the valley canyon to enable rubber to be brought up by mules from the jungle.` (Para B)</div>",
+    "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 冒号后目的从句改写 + 🧩 生词脑雾/熟词安全感依赖】**<br>自查归因：未以冒号（`:`）切开前半句对比背景与后半句答案句；考场高压下对原本认识的基础词 `rubber`（橡胶）突发脑雾，下意识逃回自己认识的熟词 `travellers` 求安全感。<br>核心可复用改写：① `had been created (被修建)` ↔ `had recently been blasted (最近刚被炸开修通)`；② `for the transportation of [rubber] (为了运输[橡胶])` ↔ `to enable [rubber] to be brought up by mules from the jungle (使[橡胶]能由骡子从丛林运上来)`。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**冒号切割与“语法槽位 > 词汇熟悉度”铁律**：冒号后必是核心解释句；填空题只需确定 `enable [X] to be brought up` = `transportation of [X]` 的语法槽位，哪怕瞬间觉得 `X` 陌生，也照抄原词，绝不退回前句抓语法不通的熟词。</div>"
+  },
+  {
+    "id": 13,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 🏆 AI 9.0 增补 · 历史叙事与视角反差",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`a work of hindsight`**<br>`(phrase 事后追忆之作)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`retrospective account written years later`**<br>`(phrase 多年后的回顾性记述)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>传记与历史考古类文章高频考点，考官常用“事后追忆（hindsight）”对比“当时原始记录（journal entries of the time）”。</div>"
+  },
+  {
+    "id": 14,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 🏆 AI 9.0 增补 · 学术共识与观点演进",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`gain wide acceptance`**<br>`(phrase [v.] 获得广泛认同)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`become a common belief / prevailing consensus`**<br>`(phrase 成为普遍认知 / 主流共识)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>社科与科学史文章高频改写，注意 `gain acceptance` 指“观点获学界接纳”，绝非某人“获得资金/人力支持（gain support）”。</div>"
+  },
+  {
+    "id": 15,
+    "tags": [
+      "expansion"
+    ],
+    "test": "C12-T2",
+    "passage_code": "C12-T2-P2",
+    "passage_name": "The Lost City (失落之城",
+    "source": "C12-T2-P2 🏆 AI 9.0 增补 · 媒体首发与史料记载",
+    "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`break the story to the world / chroniclers`**<br>`(phrase 向世界首发消息 / 编年史家)`",
+    "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`publish findings publicly / historical recorders`**<br>`(phrase 公开发表成果 / 历史记录者)`</div>",
+    "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>新闻与历史类文章高频熟词僻义，`break` 此处指“率先披露/首发”，`chronicler` 指“史官/编年史作者”。</div>"
+  },
+  {
+    "id": 16,
     "tags": [
       "trap"
     ],
@@ -483,7 +592,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 无横向对比最高级】**<br>原文仅陈述厚度可达 20 厘米的客观事实数据，完全没有在地球所有活树种中做横向厚度对比统计；做题时由于看到 thickest 与生词 bark 产生慌乱，凭直觉误选 FALSE。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无对比数据最高级法则**：题干强加最高级（the thickest / the most）而原文仅有客观数据未做横向对比的，100% 秒选 **NOT GIVEN**。</div>"
   },
   {
-    "id": 9,
+    "id": 17,
     "tags": [
       "paraphrase",
       "trap"
@@ -497,7 +606,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 客观改写 + 🛡️ 过度防守陷阱】**<br>题干出现极端绝对词 The only way，考场上触发对绝对词的习惯性怀疑；忽视了原文 No mechanical means has ever been invented（从未发明过机械手段）在逻辑上彻底排除了机器可能，由熟练工人操作即为唯一纯手工方式。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**全称否定双重排他法则**：题干虽有极端词 the only way，若原文给出了全称否定（No mechanical means...）清空了替代可能，绝对词 100% 成立，坚决选 **TRUE**。</div>"
   },
   {
-    "id": 10,
+    "id": 18,
     "tags": [
       "paraphrase",
       "trap"
@@ -511,7 +620,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 逆向因果改写 + 🧩 词性心智自欺】**<br>误填 steady。视线被定位词 aluminium screw caps 旁的 steady 吸引；侥幸自欺以为 steady 是名词“稳定性”（真实名词为 stability）；且放弃了对否定词 do not affect 的逆向回溯（对应前文两句 spoil the taste）。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**词性卡尺与长距离回溯**：the [名词] of 词性底线绝不动摇；遇否定免除词（not affect, prevent, avoid），答案词 90% 在定位词**向上回溯 1–3 句**。</div>"
   },
   {
-    "id": 11,
+    "id": 19,
     "tags": [
       "paraphrase",
       "trap"
@@ -525,33 +634,33 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 核心改写 + 🔍 代词回跳漏看】**<br>误填 type。视线被最近的名词 type 诱捕，顺从中文语感自我欺骗；核心改写：suit 等同于 in keeping with；忽视了代词 that 精准回指句首主语核心词 image。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**代词主格回跳法则**：定位句中出现 that of B 时，空格若询问 B 的属性，答案必然回跳至句首主词，严禁就近抓取修饰词 type。</div>"
   },
   {
-    "id": 12,
+    "id": 20,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
     "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 🏆 9.0 拓展 · 物理特性",
+    "source": "C12-T1-P1 🏆 AI 9.0 增补 · 物理特性",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`thermal and acoustic insulation`**<br>`(n. [U] 隔热与隔音材料)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`poor conductor of heat and sound`**<br>`(phrase 热与声音的不良导体)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>科技、建筑与新材料类文章中，考官极度热衷于把“绝缘/隔绝（insulation）”与“不良导体（poor conductor）”进行跨学科等价改写。</div>"
   },
   {
-    "id": 13,
+    "id": 21,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
     "passage_name": "The Cork Oak (软木橡树)",
-    "source": "C12-T1-P1 🏆 9.0 拓展 · 生态环保",
+    "source": "C12-T1-P1 🏆 AI 9.0 增补 · 生态环保",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`aid biodiversity and stop desertification`**<br>`(phrase 促进生物多样性并遏制荒漠化)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`support wildlife habitats and prevent land degradation`**<br>`(phrase 庇护野生动植物栖息地并预防土地退化)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>环境生态类文章标准考法：动词 aid 换 support，stop 换 prevent，专有名词“沙漠化”用解释性学术短语“土地退化（land degradation）”替换。</div>"
   },
   {
-    "id": 14,
+    "id": 22,
     "tags": [
       "paraphrase",
       "trap"
@@ -565,7 +674,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🧩 词性自造 + 恐慌自毁语法】**<br>误填 selling。生词 antiques 产生恐慌，害怕填陌生词，强行脑补动名词 selling 是“买卖物”实体商品名词填入，自毁语法；核心对应：make money $\\Longleftrightarrow$ sell at a profit。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**自造词性停手铁律**：机考填空绝不考生僻动名词转实体商品；内心一旦开始找理由辩解“这个动词 ing 能不能当名词”，立即停手找原文实体名词。</div>"
   },
   {
-    "id": 15,
+    "id": 23,
     "tags": [
       "paraphrase",
       "trap"
@@ -579,7 +688,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 论证主旨偏离 + 擅自改词】**<br>误填 valuable。看到 educational value 抓取 valuable；题干后半句 because it provides facts... 展开全为开阔眼界、获取事实知识的教育认知功能，与金钱价值无关；且违背了直接摘取原文原词原则。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**从句逻辑与原词摘取法则**：看清后置原因从句究竟在解释哪一个属性；原文已有现成形容词 educational 时，绝不自行派生变词。</div>"
   },
   {
-    "id": 16,
+    "id": 24,
     "tags": [
       "paraphrase",
       "trap"
@@ -593,33 +702,33 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 9.0 高阶交际动词受众改写 + 🛡️ 过度防守】**<br>误选 NOT GIVEN。因原文未出现 others 单词而机械防守不敢选 TRUE；实则 show (展示) 与 convey (传达) 属于天然指向外界受众的双向交际动词，客体必然指向外界他人，语义 100% 对齐。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**外向交际动词判定法则**：凡原文出现 show, display, convey, express 等对外展现动作，题干转化为 want others to think 属于合法等价转换，大胆选 **TRUE**。</div>"
   },
   {
-    "id": 17,
+    "id": 25,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P2",
     "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 🏆 9.0 拓展 · 商业淘货",
+    "source": "C12-T1-P2 🏆 AI 9.0 增补 · 商业淘货",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`search for bargains in antique shops`**<br>`(phrase 在古董店搜寻特价商品)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`hunt for cheap goods to sell at a profit`**<br>`(phrase 搜寻廉价物品以牟利)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>经济消费与商业贸易类文章高频改写：淘便宜货（bargains）直接等同于寻觅低价品（hunt for cheap goods）。</div>"
   },
   {
-    "id": 18,
+    "id": 26,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P2",
     "passage_name": "Collecting as a hobby (收藏爱好)",
-    "source": "C12-T1-P2 🏆 9.0 拓展 · 心理秩序",
+    "source": "C12-T1-P2 🏆 AI 9.0 增补 · 心理秩序",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`bring order into an otherwise chaotic world`**<br>`(phrase 在混乱世界中建立秩序)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`create structure to gain psychological security`**<br>`(phrase 构建结构体系以获得心理安全感)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>人文社科与心理学篇章中，把人类收集、分类行为上升为“在混沌中建立秩序（bring order）”，对应获取“心理安全感与掌控力（psychological security）”。</div>"
   },
   {
-    "id": 19,
+    "id": 27,
     "tags": [
       "paraphrase",
       "trap"
@@ -633,7 +742,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 语言双关巧思与核心改写 (误选 vii)】**<br>• **作者双关巧思与两重含义**：作者借课名 `Principles of Marketing` 玩了名词 `principles` 与派生形容词 `principled` 的双关发问 `Is marketing principled?`。<br>① **第一重含义（技术规则）**：名词 `principles` = `codified, having rules`（如同足球、象棋般的成文操作规律与行业套路）；<br>② **第二重含义（道德操守）**：形容词 `principled` = `ethical`（有良心操守的、合乎伦理正义的，原文直接注明 `=ethical`）。<br>• **同义改写链**：`title of the course` $\\Longleftrightarrow$ `course title`；两层独立定义 (`in the sense of A ... in the sense of B`) $\\Longleftrightarrow$ `two meanings`。对应正确项 **ii**。误选 vii 是把 F 段的名称排比对照提前挪用。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**标题定性与复数线索法则**：选 Heading 紧扣作者发问主线而不是局部名词；选项若含 `two meanings` 等复数词，原文必有两重对称的内涵界定 (`in the sense of codified ... in the sense of ethical`)。对应正确项 **ii**。</div>"
   },
   {
-    "id": 20,
+    "id": 28,
     "tags": [
       "paraphrase"
     ],
@@ -646,7 +755,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 篇章结构对称改写 (Different names for different outcomes)】**<br>核心改写：手段相同而目的与结果不同 (`divergent ends / much less noble end` $\\Longleftrightarrow$ `different outcomes`)，人类语言使用不同词汇分类定性 (`separate word / another term / we would say one is... other is...` $\\Longleftrightarrow$ `different names`)。三组并列对称排比秒杀。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**并列排比与抽象归纳法则**：段落连续出现 A vs B、C vs D、E vs F 的命名对比时，直接抽象上升为 `different names for different outcomes`。对应正确项 **vii**。</div>"
   },
   {
-    "id": 21,
+    "id": 29,
     "tags": [
       "trap"
     ],
@@ -659,7 +768,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 逻辑命题陷阱 · 常识脑补与反向无中生有 (误选 YES)】**<br>原文仅在 A 段客观陈述大学提供了丰富的职业培训课程，完全没有提及“非职业课程”的招生难易程度。考场上凭社会生活常识主观脑补“功利时代非职业课程一定很难招生”从而掉入大坑。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**无推导无脑补法则**：雅思阅读只认字面直接证据；陈述正面事实 A（职业课程很多），题干断言反面 B 的情况（非职业课程很难招人），字面未横向对比，100% 秒选 **NOT GIVEN**。</div>"
   },
   {
-    "id": 22,
+    "id": 30,
     "tags": [
       "paraphrase",
       "trap"
@@ -673,7 +782,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 修辞反问肯定 + 🛡️ 道德审查心智自欺 (误选 NO)】**<br>核心改写：`perfect course to sign up for` $\\Longleftrightarrow$ `useful`。考场心智漏洞：被“大学课程绝不能用来帮助犯罪分子”的道德正义感蒙蔽，不敢承认客观上技术知识对纵火犯非常有用。作者反问句本身表达强烈肯定。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**抛弃道德审查与反问意图法则**：雅思考察文本逻辑而非社会道德；作者使用修辞反问 `wouldn't this also be the perfect course...` 即表达绝对肯定态度，坚决判定为 **YES**。</div>"
   },
   {
-    "id": 23,
+    "id": 31,
     "tags": [
       "trap"
     ],
@@ -686,7 +795,7 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【⚖️ 核心评价直接对立冲突 (误选 NOT GIVEN)】**<br>题干断言“课程过于学术以至于无助于做好消防”（负面贬损否定）；原文作者明确指出“这些学术课程极受欢迎，是提升职业专业化不可或缺的一部分”（正面高度肯定）。二者对课程价值的定性直接对立。考场因题干带有 too academic 犹豫不敢判假。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**正向肯定 vs 负向贬损矛盾法则**：原文 `highly welcome / increasing professionalization` 与题干 `too academic to help` 产生实质性对立，只要价值评价相反，坚决秒杀 **NO**。</div>"
   },
   {
-    "id": 24,
+    "id": 32,
     "tags": [
       "paraphrase",
       "trap"
@@ -700,27 +809,27 @@ const paraphraseData = [
     "analysis": "<div style='margin-bottom:6px;'><strong>🚨 考点属性与陷阱解构：</strong><br>**【🎯 经典对立反义词陷阱 (detailed vs generalize) (误选 YES)】**<br>核心对立：题干称学生提供了 `detailed definition`（详细具体的定义）；而原文明确指出学生最终只是 `generalize to something like...`（笼统概括/大而化之为像...）。英语学术体系中 `detailed` 与 `generalize` 属于绝对反义词，字面完全冲突。</div><div style='color:#38bdf8; font-weight:500;'><strong>🛡️ 考场防守铁律：</strong><br>**详细 vs 笼统经典反义法则**：将原文的笼统概括 (`generalize / broad idea`) 篡改为具体详尽 (`detailed / specific`)，属于考官最隐蔽的反义词考点，坚决选 **NO**。</div>"
   },
   {
-    "id": 25,
+    "id": 33,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
     "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 🏆 9.0 拓展 · 伦理两分",
+    "source": "C12-T1-P3 🏆 AI 9.0 增补 · 伦理两分",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`means versus ends`**<br>`(phrase 手段与目的的伦理辨析)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`technical knowledge can serve divergent outcomes`**<br>`(phrase 相同技术知识可导向截然相反的伦理结果)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>哲学与社科长文中，考官极度热衷于将康德伦理学中“手段（means）”与“目的（ends）”的对立，与“专业技术无善恶、用途善恶取决于目的”进行跨学科等价改写。</div>"
   },
   {
-    "id": 26,
+    "id": 34,
     "tags": [
       "expansion"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
     "passage_name": "What's the purpose of gaining knowledge? (知识获取的目的)",
-    "source": "C12-T1-P3 🏆 9.0 拓展 · 专业异化",
+    "source": "C12-T1-P3 🏆 AI 9.0 增补 · 专业异化",
     "question": "<strong>💡 核心学术概念 A (高频抽象概念)：</strong><br>**`double-edged sword of professionalization`**<br>`(phrase 职业专业化的双刃剑效应)`",
     "passage": "<div style='margin-bottom:6px;'><strong>🎯 真题语境对等改写 B：</strong><br>**`illegal behavior aided by higher education`**<br>`(phrase 借助高等教育专业赋能渗透的违法犯罪行径)`</div>",
     "analysis": "<div><strong>🧠 雅思常考场景与考官意图：</strong><br>高等教育与法学交叉长文核心母题：专业技能培训在提升行业水准的同时，若无道德约束，会反向成为高智商犯罪的完美工具（`creep into every aspect of public life`）。</div>"
@@ -842,7 +951,7 @@ function renderCards() {
       badgesHtml += '<span class="badge-subject badge-trap">⚖️ 陷阱与心智</span>';
     }
     if (item.tags.includes('expansion')) {
-      badgesHtml += '<span class="badge-subject badge-expansion">🏆 9.0 拓展</span>';
+      badgesHtml += '<span class="badge-subject badge-expansion">🏆 AI 9.0 增补</span>';
     }
 
     const hintText = isRev ? '✅ 已揭晓 (点击隐藏)' : '👆 点击卡片揭晓答案与深度剖析';
