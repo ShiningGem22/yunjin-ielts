@@ -608,7 +608,7 @@
 #paraCardsGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,410px),1fr));align-items:start}
 #paraCardsGrid .review-card {min-width:0;overflow-wrap:anywhere;justify-content:flex-start;gap:10px;padding:16px;cursor:default}
 #paraCardsGrid .review-card:has(.para-reveal-hint) {cursor:pointer}
-#paraCardsGrid .review-meta {display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;color:var(--text-muted)}
+#paraCardsGrid .review-meta {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;font-size:13px;font-weight:600;color:var(--text-muted)}
 #paraCardsGrid .para-card-answer-zone {margin:0;padding:0;border:0;display:grid;gap:10px}
 #paraCardsGrid .para-hidden-answer {display:none}
 #paraCardsGrid .review-block {margin:0;padding:4px 0;color:var(--text-primary);font-size:15px;line-height:1.6;white-space:pre-line}
@@ -626,6 +626,10 @@
   #paraCardsGrid .review-amber h3 {color:#92400e}
 }
 
+
+.review-card .review-rule {color:var(--text-primary);font-size:14px;line-height:1.55;font-weight:600}
+.review-card .review-options {white-space:pre-line;line-height:1.6;font-size:14px;color:var(--text-primary)}
+.review-card .review-options strong {color:var(--text-muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -712,10 +716,9 @@
         <button id="paraClearBtn" class="para-clear-btn" onclick="paraClearSearch()">✕</button>
       </div>
       <div class="para-filter-row">
-        <span class="para-filter-label">维度分类:</span>
-        <button id="paraBtnTagAll" class="quick-chip active" onclick="paraSetTagFilter('all')">全部考点</button>
+        <span class="para-filter-label">分類：</span>
+        <button id="paraBtnTagAll" class="quick-chip active" onclick="paraSetTagFilter('all')">全部</button>
         <button id="paraBtnTagParaphrase" class="quick-chip" onclick="paraSetTagFilter('paraphrase')">真題錯題</button>
-        <button id="paraBtnTagTrap" class="quick-chip" onclick="paraSetTagFilter('trap')">考官陷阱</button>
         <button id="paraBtnTagExpansion" class="quick-chip" onclick="paraSetTagFilter('expansion')">AI 滿分兜底</button>
       </div>
       <div class="para-filter-row">
@@ -9814,8 +9817,7 @@ const paraphraseData = [
   {
     "id": 75,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T4",
     "passage_code": "C12-T4-P1",
@@ -9829,13 +9831,13 @@ const paraphraseData = [
     "pairs": "stone beads ↔ beads made of stone；glazes used for ↔ glazes which were used for；coating stone beads ↔ beads were covered in a coating；名詞 + 過去分詞短語（被動） ↔ 名詞 + which / that + be + 過去分詞；beads made of stone ↔ beads which were made of stone",
     "kind": "筆記填空",
     "answer": "beads",
-    "number": "Q3"
+    "number": "Q3",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 76,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T4",
     "passage_code": "C12-T4-P1",
@@ -9849,13 +9851,13 @@ const paraphraseData = [
     "pairs": "design ↔ develop；was hired by → 雇主；was developed by → 研發者；founder of → 創辦人",
     "kind": "判斷題",
     "answer": "FALSE",
-    "number": "Q10"
+    "number": "Q10",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 77,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T4",
     "passage_code": "C12-T4-P1",
@@ -9869,7 +9871,8 @@ const paraphraseData = [
     "pairs": "produce ↔ manufacture；saves production costs ↔ costs less to produce；more expensive ≠ costs less（相反）",
     "kind": "判斷題",
     "answer": "FALSE",
-    "number": "Q13"
+    "number": "Q13",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 86,
@@ -10369,48 +10372,47 @@ const paraphraseData = [
   {
     "id": 47,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P2",
     "passage_name": "The Intersection of Health Sciences and Geography (健康科学与地理学的交汇)",
     "source": "C12-T3-P2 Q16",
     "question": "A reference to classifying diseases on the basis of how far they extend geographically",
-    "passage": "...and work to create a clear way of categorising illnesses, diseases and epidemics into local and global scales. (Para F)",
+    "passage": "...and work to create a clear way of categorising illnesses, diseases and epidemics into local and global scales.",
     "analysis": "選項排除 · 先核對 NB 是否允許重選段落。分類動作和地理範圍兩項證據必須同時成立。",
     "questionZh": "提到按疾病在地理上傳播的範圍來分類。",
-    "passageZh": "F 段。研究者設法找出清楚的方法，把病症、疾病和流行病按地方和全球規模分類。",
+    "passageZh": "研究者設法找出清楚的方法，把病症、疾病和流行病按地方和全球規模分類。",
     "pairs": "classifying diseases ↔ categorising illnesses, diseases and epidemics；how far they extend geographically ↔ local and global scales",
     "kind": "段落信息配對",
     "answer": "F",
-    "number": "Q16"
+    "number": "Q16",
+    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組"
   },
   {
     "id": 48,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P2",
     "passage_name": "The Intersection of Health Sciences and Geography (健康科学与地理学的交汇)",
     "source": "C12-T3-P2 Q18",
     "question": "A description of health geography as a mixture of different academic fields",
-    "passage": "Health geography is the combination of, on the one hand, knowledge regarding geography and methods used to analyse and interpret geographical information, and on the other, the study of health, diseases and healthcare practices around the world. (Para D)",
+    "passage": "Health geography is the combination of, on the one hand, knowledge regarding geography and methods used to analyse and interpret geographical information, and on the other, the study of health, diseases and healthcare practices around the world.",
     "analysis": "形近詞 · on the one hand 和 on the other 引出兩個學術領域，說明 mixture 如何構成。",
     "questionZh": "將健康地理學描述為多個學術領域的結合。",
-    "passageZh": "D 段。健康地理學結合了地理知識與分析、解讀地理資訊的方法，以及對全球健康、疾病和醫療實踐的研究。",
+    "passageZh": "健康地理學結合了地理知識與分析、解讀地理資訊的方法，以及對全球健康、疾病和醫療實踐的研究。",
     "pairs": "mixture ↔ combination；different academic fields ↔ geography + the study of health",
     "kind": "段落信息配對",
     "answer": "D",
-    "number": "Q18"
+    "number": "Q18",
+    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組"
   },
   {
     "id": 49,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P2",
@@ -10424,13 +10426,13 @@ const paraphraseData = [
     "pairs": "more contact ↔ come into contact；losing their usefulness ↔ infections resistant to antibiotics",
     "kind": "句子填空",
     "answer": "antibiotics",
-    "number": "Q21"
+    "number": "Q21",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 50,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P2",
@@ -10444,13 +10446,13 @@ const paraphraseData = [
     "pairs": "disease-causing ↔ that can give people this disease；hot, damp ≈ warm and damp",
     "kind": "句子填空",
     "answer": "mosquitos / mosquitoes",
-    "number": "Q22"
+    "number": "Q22",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 51,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P2",
@@ -10464,7 +10466,8 @@ const paraphraseData = [
     "pairs": "such as ↔ for instance；prevent … from reaching ↔ very difficult to get medical attention；barrier ↔ mountain",
     "kind": "句子填空",
     "answer": "mountain",
-    "number": "Q26"
+    "number": "Q26",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 52,
@@ -10559,8 +10562,7 @@ const paraphraseData = [
   {
     "id": 58,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10574,13 +10576,13 @@ const paraphraseData = [
     "pairs": "area of the brain ↔ a region of the brain；area … called … ↔ caudate — a region …",
     "kind": "摘要填空",
     "answer": "caudate",
-    "number": "Q29"
+    "number": "Q29",
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 29 空"
   },
   {
     "id": 59,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10594,13 +10596,13 @@ const paraphraseData = [
     "pairs": "the period known as ↔ researchers call this；just before ↔ predict the arrival",
     "kind": "摘要填空",
     "answer": "anticipatory phase",
-    "number": "Q30"
+    "number": "Q30",
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 30 空"
   },
   {
     "id": 60,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10614,13 +10616,14 @@ const paraphraseData = [
     "pairs": "remarkably precise ↔ impressively exact；data ↔ detailed portrait；rather straightforward ≠ too simplistic",
     "kind": "單選",
     "answer": "C. It produced some remarkably precise data.（得出非常精確的數據）",
-    "number": "Q33"
+    "number": "Q33",
+    "rule": "從 A–D 選一項",
+    "choices": "A. Original research goals\nB. An oversimplified approach\nC. Highly accurate results\nD. Needlessly complicated equipment"
   },
   {
     "id": 61,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10634,13 +10637,14 @@ const paraphraseData = [
     "pairs": "offer support ↔ demonstrate this psychological principle；work ↔ analysed the 5th movement",
     "kind": "單選",
     "answer": "B. to offer support for the findings of the Montreal study（支持蒙特利爾研究結果）",
-    "number": "Q35"
+    "number": "Q35",
+    "rule": "從 A–D 選一項",
+    "choices": "A. Introduce a new theory\nB. Support the Montreal findings\nC. Call for more research\nD. Challenge the Montreal findings"
   },
   {
     "id": 62,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10654,13 +10658,14 @@ const paraphraseData = [
     "pairs": "discovered ↔ finding；prior to ↔ around 15 seconds before；key points ↔ favourite moments",
     "kind": "句尾配對",
     "answer": "F. Neuron activity increases prior to key points in a musical piece.（神經元活動在關鍵樂段前增強）",
-    "number": "Q37"
+    "number": "Q37",
+    "rule": "從 A–F 選一句補全題幹",
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
   },
   {
     "id": 63,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10674,13 +10679,14 @@ const paraphraseData = [
     "pairs": "many ↔ numerous；outcomes become predictable ↔ know what’s going to happen next；activity decreases ↔ adapt / don’t get excited",
     "kind": "句尾配對",
     "answer": "B. Neuron activity decreases if outcomes become predictable.（結果可預測時神經元活動減弱）",
-    "number": "Q38"
+    "number": "Q38",
+    "rule": "從 A–F 選一句補全題幹",
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
   },
   {
     "id": 64,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T3",
     "passage_code": "C12-T3-P3",
@@ -10694,7 +10700,9 @@ const paraphraseData = [
     "pairs": "delays ↔ holds off / saves … for the end；expect to hear ↔ beg for the one chord",
     "kind": "句尾配對",
     "answer": "E. Emotive music delays giving listeners what they expect to hear.（音樂延遲呈現聽眾期待的聲音）",
-    "number": "Q39"
+    "number": "Q39",
+    "rule": "從 A–F 選一句補全題幹",
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
   },
   {
     "id": 65,
@@ -10849,28 +10857,27 @@ const paraphraseData = [
   {
     "id": 1,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
     "passage_name": "The risks agriculture faces in developing countries (发展中国家农业面临的风险)",
     "source": "C12-T2-P1 Q3",
     "question": "a reference to difficulties in bringing about co-operation between farmers",
-    "passage": "One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment. (Para H)",
+    "passage": "One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment.",
     "analysis": "限定條件 · 合作是限定條件。只提到農業困難的段落不夠，還要交代組織合作的代價。",
     "questionZh": "提到促成農民之間合作的困難。",
-    "passageZh": "H 段。Giel Ton 提醒，集體行動需要付出代價。組織協調、建立信任和嘗試都要耗費時間、精力與金錢。",
+    "passageZh": "Giel Ton 提醒，集體行動需要付出代價。組織協調、建立信任和嘗試都要耗費時間、精力與金錢。",
     "pairs": "co-operation ↔ collective action；difficulties ↔ takes time, effort and money",
     "kind": "段落信息配對",
     "answer": "H",
-    "number": "Q3"
+    "number": "Q3",
+    "rule": "選段落 A–I · 找出支持題幹的詞組"
   },
   {
     "id": 2,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
@@ -10884,13 +10891,14 @@ const paraphraseData = [
     "pairs": "financial assistance ↔ social safety nets / public welfare programmes；improve the standard of living ↔ address poverty",
     "kind": "人名配對",
     "answer": "C · Shenggen Fan",
-    "number": "Q6"
+    "number": "Q6",
+    "rule": "選人物 A–G · NB 可重複選",
+    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht"
   },
   {
     "id": 3,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
@@ -10904,13 +10912,14 @@ const paraphraseData = [
     "pairs": "infrastructure ↔ roads / storage facilities；have a major impact on risk ↔ significantly reduce risks",
     "kind": "人名配對",
     "answer": "A · Kanayo F. Nwanze",
-    "number": "Q9"
+    "number": "Q9",
+    "rule": "選人物 A–G · NB 可重複選",
+    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht"
   },
   {
     "id": 4,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
@@ -10924,13 +10933,14 @@ const paraphraseData = [
     "pairs": "small farms ↔ smallholders；changing weather patterns ↔ climate change / extreme weather；intermediary buyers ↔ intermediary purchasers",
     "kind": "五選二",
     "answer": "D. the effects of changing weather patterns + E. having to sell their goods to intermediary buyers（天氣變化的影響、向中間商出售貨物）",
-    "number": "Q10–11"
+    "number": "Q10–11",
+    "rule": "從 A–E 選兩項",
+    "choices": "A. Weak demand for local produce\nB. Insufficient irrigation schemes\nC. No access to insurance\nD. Changing climate\nE. Reliance on middlemen to sell produce"
   },
   {
     "id": 5,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P1",
@@ -10944,7 +10954,9 @@ const paraphraseData = [
     "pairs": "interested parties ↔ stakeholders；organising co-operation ↔ work together；take a financial stake ↔ invest by subscription",
     "kind": "五選二",
     "answer": "C. organising co-operation between a wide range of interested parties + D. encouraging consumers to take a financial stake in farming（多方合作、鼓勵消費者投資農業）",
-    "number": "Q12–13"
+    "number": "Q12–13",
+    "rule": "從 A–E 選兩項",
+    "choices": "A. Smaller food reserves\nB. Seasonal price increases\nC. Cooperation among stakeholders\nD. Consumer investment in farms\nE. Explaining price changes to buyers"
   },
   {
     "id": 6,
@@ -10979,8 +10991,7 @@ const paraphraseData = [
   {
     "id": 8,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P2",
@@ -10992,15 +11003,16 @@ const paraphraseData = [
     "questionZh": "為 E 段選出標題。",
     "passageZh": "E 段。不過，《印加失落之城》是旅程多年後、直到 1948 年才寫成的回顧。當時的日記顯示，他逐漸才認識到發現的價值。",
     "pairs": "different accounts ↔ a work of hindsight / journal entries of the time；same journey ↔ his journey",
-    "kind": "段落標題",
+    "kind": "段落標題配對",
     "answer": "i. Different accounts of the same journey（同一旅程的不同記述）",
-    "number": "Q18"
+    "number": "Q18",
+    "rule": "從 i–viii 選一個標題",
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
   },
   {
     "id": 9,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P2",
@@ -11012,15 +11024,16 @@ const paraphraseData = [
     "questionZh": "為 F 段選出標題。",
     "passageZh": "F 段。他為 1913 年 4 月向全世界披露發現的《國家地理》文章執筆時，需要提出重要見解。他猜測這裡可能是首位印加人曼科的出生地，也可能是史家所稱的印加最後之城。",
     "pairs": "publishes ↔ broke the story to the world；theory ↔ big idea / wondered whether",
-    "kind": "段落標題",
+    "kind": "段落標題配對",
     "answer": "vii. Bingham publishes his theory（Bingham 發表理論）",
-    "number": "Q19"
+    "number": "Q19",
+    "rule": "從 i–viii 選一個標題",
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
   },
   {
     "id": 10,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P2",
@@ -11032,15 +11045,16 @@ const paraphraseData = [
     "questionZh": "為 G 段選出標題。",
     "passageZh": "G 段。近年廣為接受的觀點認為，馬丘比丘是印加皇帝為躲避庫斯科寒冬修建的鄉間別苑，供權貴欣賞宏偉建築與壯麗景色。",
     "pairs": "a common belief ↔ an idea which has gained wide acceptance",
-    "kind": "段落標題",
+    "kind": "段落標題配對",
     "answer": "iii. A common belief（廣為接受的觀點）",
-    "number": "Q20"
+    "number": "Q20",
+    "rule": "從 i–viii 選一個標題",
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
   },
   {
     "id": 11,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P2",
@@ -11054,13 +11068,13 @@ const paraphraseData = [
     "pairs": "in order to ↔ for the purpose of（目的）；find evidence to support his theory → 文中未交代",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
-    "number": "Q24"
+    "number": "Q24",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 12,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P2",
@@ -11074,7 +11088,8 @@ const paraphraseData = [
     "pairs": "had been created ↔ had been blasted；for the transportation of ↔ to enable … to be brought up",
     "kind": "句子填空",
     "answer": "rubber",
-    "number": "Q25"
+    "number": "Q25",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 13,
@@ -11124,8 +11139,7 @@ const paraphraseData = [
   {
     "id": 16,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
@@ -11139,13 +11153,13 @@ const paraphraseData = [
     "pairs": "observing ↔ studying；what researchers observed ↔ eye movements",
     "kind": "表格填空",
     "answer": "eye movements",
-    "number": "Q27"
+    "number": "Q27",
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞"
   },
   {
     "id": 17,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
@@ -11159,13 +11173,13 @@ const paraphraseData = [
     "pairs": "before they are finished ↔ long before the word is finished；guess correctly ≠ begin to guess",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
-    "number": "Q33"
+    "number": "Q33",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 18,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
@@ -11179,13 +11193,13 @@ const paraphraseData = [
     "pairs": "name images ↔ name pictures；faster ≠ more slowly（方向相反）",
     "kind": "判斷題",
     "answer": "NO",
-    "number": "Q34"
+    "number": "Q34",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 19,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
@@ -11199,67 +11213,68 @@ const paraphraseData = [
     "pairs": "fewer people → 患病人數；five years later → 症狀出現時間",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
-    "number": "Q36"
+    "number": "Q36",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 20,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
     "passage_name": "The Benefits of Being Bilingual (双语的益处)",
     "source": "C12-T2-P3 Q38",
     "question": "a demonstration of how a bilingual upbringing has benefits even before we learn to speak",
-    "passage": "benefits ... start very early ... taught seven-month-old babies ... only the bilingual babies were able to successfully learn the new rule. (Para G)",
+    "passage": "benefits ... start very early ... taught seven-month-old babies ... only the bilingual babies were able to successfully learn the new rule.",
     "analysis": "限定條件 · benefits 在多段出現。七個月大的嬰兒才對應「學會說話前」這個限制。",
     "questionZh": "用例子說明雙語成長環境在學會說話前已有益處。",
-    "passageZh": "G 段。益處很早便出現。研究者教七個月大的嬰兒，只有雙語環境中的嬰兒成功學會新規則。",
+    "passageZh": "益處很早便出現。研究者教七個月大的嬰兒，只有雙語環境中的嬰兒成功學會新規則。",
     "pairs": "before we learn to speak ↔ seven-month-old babies；benefits ↔ successfully learn the new rule",
     "kind": "段落信息配對",
     "answer": "G",
-    "number": "Q38"
+    "number": "Q38",
+    "rule": "選段落 A–G · 找出支持題幹的詞組"
   },
   {
     "id": 21,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
     "passage_name": "The Benefits of Being Bilingual (双语的益处)",
     "source": "C12-T2-P3 Q39",
     "question": "a description of the process by which people identify words that they hear",
-    "passage": "When we hear a word, we don't hear the entire word all at once: the sounds arrive in sequential order... (Para B)",
+    "passage": "When we hear a word, we don't hear the entire word all at once: the sounds arrive in sequential order...",
     "analysis": "題序誤判 · 段落信息配對可以往回找。聲音依次傳來正是題目要求的辨認過程。",
     "questionZh": "描述人們辨認聽到的單詞的過程。",
-    "passageZh": "B 段。人聽到一個詞時，聲音依次傳來，整個詞要逐步才能聽全。",
+    "passageZh": "人聽到一個詞時，聲音依次傳來，整個詞要逐步才能聽全。",
     "pairs": "process ↔ sounds arrive in sequential order；hear a word ↔ sounds arrive",
     "kind": "段落信息配對",
     "answer": "B",
-    "number": "Q39"
+    "number": "Q39",
+    "rule": "選段落 A–G · 找出支持題幹的詞組"
   },
   {
     "id": 22,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T2",
     "passage_code": "C12-T2-P3",
     "passage_name": "The Benefits of Being Bilingual (双语的益处)",
     "source": "C12-T2-P3 Q40",
     "question": "reference to some negative consequences of being bilingual",
-    "passage": "Having to deal with this persistent linguistic competition can result in difficulties, however. For instance, knowing more than one language can cause speakers to name pictures more slowly, and can increase 'tip-of-the-tongue states'... (Para C)",
+    "passage": "Having to deal with this persistent linguistic competition can result in difficulties, however. For instance, knowing more than one language can cause speakers to name pictures more slowly, and can increase 'tip-of-the-tongue states'...",
     "analysis": "例子與主旨 · 必須找雙語造成的困難。段落談及疾病本身，不能證明雙語有害。",
     "questionZh": "提到使用兩種語言帶來的一些負面後果。",
-    "passageZh": "C 段。持續處理兩種語言的競爭可能造成困難，例如更慢說出圖片名稱，更常出現話到嘴邊卻想不起來的情況。",
+    "passageZh": "持續處理兩種語言的競爭可能造成困難，例如更慢說出圖片名稱，更常出現話到嘴邊卻想不起來的情況。",
     "pairs": "negative consequences ↔ result in difficulties；例子 ↔ more slowly / tip-of-the-tongue states",
     "kind": "段落信息配對",
     "answer": "C",
-    "number": "Q40"
+    "number": "Q40",
+    "rule": "選段落 A–G · 找出支持題幹的詞組"
   },
   {
     "id": 23,
@@ -11309,8 +11324,7 @@ const paraphraseData = [
   {
     "id": 26,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
@@ -11324,13 +11338,13 @@ const paraphraseData = [
     "pairs": "bark ↔ 樹皮；up to 20 cm → 自身厚度上限；thickest of any living tree → 跨樹種排名",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
-    "number": "Q1"
+    "number": "Q1",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 27,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
@@ -11344,47 +11358,48 @@ const paraphraseData = [
     "pairs": "remove the bark ↔ strip bark；only … by hand ↔ no mechanical means + skilled workers",
     "kind": "判斷題",
     "answer": "TRUE",
-    "number": "Q5"
+    "number": "Q5",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 28,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
     "passage_name": "The Cork Oak (软木橡树)",
     "source": "C12-T1-P1 Q6",
-    "question": "do not affect the ____ of the bottle's contents",
+    "question": "Advantages of aluminium screw caps\n• do not affect the ____ of the bottle's contents",
     "passage": "In large concentrations, it can spoil the taste of the product contained in the bottle. The result has been a gradual yet steady move ... to aluminium screw caps.",
     "analysis": "修飾關係 · 先看 affect 的受詞。瓶中產品的味道會受到影響，轉用瓶蓋的速度只描述趨勢。",
-    "questionZh": "不影響瓶中內容物的 ____。",
+    "questionZh": "鋁製螺旋蓋的優點 · 不影響瓶中內容物的 ____。",
     "passageZh": "濃度高時，它會破壞瓶內產品的味道。因此人們逐漸而持續地轉用鋁製螺旋蓋。",
     "pairs": "bottle’s contents ↔ product contained in the bottle；affect ↔ spoil（負面影響）",
-    "kind": "填空題",
+    "kind": "筆記填空",
     "answer": "taste",
-    "number": "Q6"
+    "number": "Q6",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 29,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P1",
     "passage_name": "The Cork Oak (软木橡树)",
     "source": "C12-T1-P1 Q9",
-    "question": "suit the ____ of quality products",
+    "question": "Advantages of cork bottle stoppers\n• suit the ____ of quality products",
     "passage": "its traditional image is more in keeping with that of the type of high-quality goods",
     "analysis": "代詞指代 · 把 that 還原為 image，才看得出兩者比較的是形象。",
-    "questionZh": "符合優質產品的 ____。",
+    "questionZh": "軟木瓶塞的優點 · 符合優質產品的 ____。",
     "passageZh": "它的傳統形象與這類高品質商品的形象更吻合。",
     "pairs": "suit ↔ be in keeping with；quality products ↔ high-quality goods；that ↔ image",
-    "kind": "填空題",
+    "kind": "筆記填空",
     "answer": "image",
-    "number": "Q9"
+    "number": "Q9",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 30,
@@ -11419,8 +11434,7 @@ const paraphraseData = [
   {
     "id": 32,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P2",
@@ -11432,15 +11446,15 @@ const paraphraseData = [
     "questionZh": "作者以收藏 ____ 為例，說明有人為賺錢而收藏。",
     "passageZh": "尋找古董，再轉賣獲利。",
     "pairs": "make money ↔ sell at a profit；collecting … ↔ look for antiques",
-    "kind": "填空題",
+    "kind": "句子填空",
     "answer": "antiques",
-    "number": "Q14"
+    "number": "Q14",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 33,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P2",
@@ -11452,15 +11466,15 @@ const paraphraseData = [
     "questionZh": "集郵可能具有 ____ 意義，因為它提供不同國家的知識。",
     "passageZh": "收藏的另一種動機，也可能是結果，是它的教育價值。集郵讓人得以了解其他國家。",
     "pairs": "provides facts about ↔ opens a window to；may be educational ↔ educational value",
-    "kind": "填空題",
+    "kind": "句子填空",
     "answer": "educational",
-    "number": "Q20"
+    "number": "Q20",
+    "rule": "ONE WORD ONLY · 從原文填 1 詞"
   },
   {
     "id": 34,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P2",
@@ -11474,7 +11488,8 @@ const paraphraseData = [
     "pairs": "unusual ↔ individualism / interesting；want others to think ↔ show / convey",
     "kind": "判斷題",
     "answer": "TRUE",
-    "number": "Q25"
+    "number": "Q25",
+    "rule": "TRUE / FALSE / NOT GIVEN"
   },
   {
     "id": 35,
@@ -11509,8 +11524,7 @@ const paraphraseData = [
   {
     "id": 37,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11522,15 +11536,16 @@ const paraphraseData = [
     "questionZh": "為 C 段選出標題。",
     "passageZh": "作者從「市場營銷原理」的課名得到啟發。一門學科可以有明文規則，卻未必合乎倫理。",
     "pairs": "principles ↔ codified rules；principled ↔ ethical；two meanings ↔ 兩次 in the sense of",
-    "kind": "標題配對",
+    "kind": "段落標題配對",
     "answer": "ii · A course title with two meanings（課名的兩層含義）",
-    "number": "Q29"
+    "number": "Q29",
+    "rule": "從 i–viii 選一個標題",
+    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students"
   },
   {
     "id": 38,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11542,15 +11557,16 @@ const paraphraseData = [
     "questionZh": "為 F 段選出標題。",
     "passageZh": "同樣的知識可以用於較不高尚的目的。作者舉消防與縱火、營銷與欺詐、行醫與投毒等不同稱呼作對照。",
     "pairs": "different names ↔ a separate word；different outcomes ↔ a much less noble end",
-    "kind": "標題配對",
+    "kind": "段落標題配對",
     "answer": "vii · Different names for different outcomes（結果不同，名稱不同）",
-    "number": "Q32"
+    "number": "Q32",
+    "rule": "從 i–viii 選一個標題",
+    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students"
   },
   {
     "id": 39,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11564,13 +11580,13 @@ const paraphraseData = [
     "pairs": "focus on a career ↔ prepare for a career；difficult to attract → 缺少招生證據",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
-    "number": "Q37"
+    "number": "Q37",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 40,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11584,13 +11600,13 @@ const paraphraseData = [
     "pairs": "people intending to set fire ↔ prospective arsonists；useful ↔ perfect course",
     "kind": "判斷題",
     "answer": "YES",
-    "number": "Q38"
+    "number": "Q38",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 41,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11604,13 +11620,13 @@ const paraphraseData = [
     "pairs": "too academic to help ≠ highly welcome … professionalization（評價相反）",
     "kind": "判斷題",
     "answer": "NO",
-    "number": "Q39"
+    "number": "Q39",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 42,
     "tags": [
-      "paraphrase",
-      "trap"
+      "paraphrase"
     ],
     "test": "C12-T1",
     "passage_code": "C12-T1-P3",
@@ -11624,7 +11640,8 @@ const paraphraseData = [
     "pairs": "purpose ↔ end；detailed definition ≠ generalize（詳略相反）",
     "kind": "判斷題",
     "answer": "NO",
-    "number": "Q40"
+    "number": "Q40",
+    "rule": "YES / NO / NOT GIVEN"
   },
   {
     "id": 43,
@@ -11716,11 +11733,9 @@ function paraSetTagFilter(tag) {
   paraCurrentTag = tag;
   const bAll = document.getElementById('paraBtnTagAll');
   const bPara = document.getElementById('paraBtnTagParaphrase');
-  const bTrap = document.getElementById('paraBtnTagTrap');
   const bExp = document.getElementById('paraBtnTagExpansion');
   if (bAll) bAll.classList.toggle('active', tag === 'all');
   if (bPara) bPara.classList.toggle('active', tag === 'paraphrase');
-  if (bTrap) bTrap.classList.toggle('active', tag === 'trap');
   if (bExp) bExp.classList.toggle('active', tag === 'expansion');
   renderParaCards();
 }
@@ -11758,10 +11773,13 @@ function reviewCard(item) {
     return `<section class="review-block ${style}"><h3>${title}</h3>${escape(value)}${zh}</section>`;
   }
   const question = quick ? '' : block('真題題幹',item.question,item.questionZh,'para-card-question-content');
+  const options = !quick && item.choices
+    ? `<div class="review-options"><strong>選項摘要</strong>
+${escape(item.choices)}</div>` : '';
   const evidence = quick ? '' : block('對應原文',item.passage,item.passageZh,'para-card-passage-content');
   const pairs = item.pairs.split('；').map(pair => `<div>${escape(pair)}</div>`).join('');
   const rewrite = `<section class="review-block review-blue para-card-analysis"><h3>同義詞改寫</h3>${pairs}</section>`;
-  const answer = quick || !item.answer ? '' : block('答案',item.kind + '　·　' + item.answer,'','review-answer');
+  const answer = quick || !item.answer ? '' : block('答案',item.answer,'','review-answer');
   const trap = block('考官陷阱',item.analysis,'','review-amber para-card-analysis');
   const prompt = ai && isTest ? block('同義詞改寫',item.pairs.split(/[↔→≠；]/)[0],'','review-prompt') : '';
   const label = ai ? 'AI 滿分兜底' : item.passage_code;
@@ -11769,11 +11787,12 @@ function reviewCard(item) {
   return `<div class="para-card review-card" onclick="paraToggleCard(${item.id})">
     <div class="review-meta" title="${escape(item.passage_code)}">
       <span class="para-badge-source">${escape(label)}</span>
-      <span>${escape(item.number)}</span>
+      <span>${escape([item.number,item.kind].filter(Boolean).join(' · '))}</span>
     </div>
-    ${question}${prompt}
+    ${!quick && item.rule ? `<div class="review-rule">${escape(item.rule)}</div>` : ''}
+    ${question}${options}${prompt}${evidence}
     <div id="para-ans-${item.id}" class="para-card-answer-zone ${isOpen ? 'para-revealed' : 'para-hidden-answer'}">
-      ${evidence}${rewrite}${answer}${trap}
+      ${answer}${rewrite}${trap}
     </div>${hint}
   </div>`;
 }
@@ -11814,10 +11833,10 @@ function renderParaCards() {
   if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
 
   const filtered = paraphraseData.filter(item => {
-    if (paraCurrentTag === 'trap' ? !item.analysis : paraCurrentTag !== 'all' && !item.tags.includes(paraCurrentTag)) return false;
+    if (paraCurrentTag !== 'all' && !item.tags.includes(paraCurrentTag)) return false;
     if (paraCurrentPassage !== 'all' && item.passage_code !== paraCurrentPassage) return false;
     if (q) {
-      const hay = [item.source, item.question, item.questionZh, item.passage, item.passageZh, item.pairs, item.answer, item.kind, item.analysis].join(' ').toLowerCase();
+      const hay = [item.source, item.question, item.questionZh, item.passage, item.passageZh, item.pairs, item.answer, item.kind, item.rule, item.choices, item.analysis].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
