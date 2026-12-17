@@ -346,6 +346,26 @@
 .review-card .review-options {white-space:pre-line;line-height:1.6;font-size:14px;color:var(--text-primary)}
 .review-card .review-options strong {color:var(--text-muted);font-weight:600}
 </style>
+<style>
+#coach,.ratings{font:14px/1.6 system-ui;color:var(--text-primary)}
+#coach{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:12px 0 18px}
+#coach button,.ratings button{font:inherit;border:1px solid var(--border);background:var(--bg-secondary);color:inherit;border-radius:10px;padding:6px 10px;cursor:pointer}
+#coach button:hover,.ratings button:hover,#coach .sel,.ratings button.sel{border-color:var(--accent);color:var(--accent)}
+.ctop,.ratings,.cactions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:7px 0}.ctop{justify-content:space-between}
+#coach #cgo{background:#036a9e;color:white;font-weight:650}#ctotal,#cnotify,.ratings small{color:var(--accent)}
+#cslots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#coach #cslots button{padding:7px 1px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+#cslots b{display:block;font-size:16px}#cslots i{display:block;height:4px;background:#0fa782;border-radius:5px;margin-top:4px}
+#coach details,.ratings{font-size:13px}#coach summary{cursor:pointer;color:var(--text-muted)}
+#cstudy{border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
+#coach .cb{padding:10px;border-radius:9px;background:rgba(0,151,225,.11);margin:7px 0;white-space:pre-line}
+#coach .co{background:rgba(245,158,11,.14)}
+#coach .word{font-size:22px;color:var(--accent)}
+#cnotify{user-select:text;overflow-wrap:anywhere}
+#coach #cfloat{position:fixed;bottom:calc(15px + env(safe-area-inset-bottom));right:12px;z-index:90;background:#10506c;color:white;box-shadow:0 3px 14px #1233}
+#coach button:disabled{opacity:.6}
+#coach code{color:var(--accent)}
+</style>
 </head>
 <body>
 <div class="container">
@@ -353,7 +373,18 @@
     <a href="./" style="display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:all 0.15s ease;white-space:nowrap;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border);">📚 生词极速检索</a>
     <a href="./paraphrase.html" style="display:inline-flex;align-items:center;gap:4px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:all 0.15s ease;white-space:nowrap;background:var(--accent);color:#0f172a;border:1px solid var(--accent);">⚡ 同义改写看板</a>
     <button type="button" onclick="location.reload()" style="display:inline-flex;align-items:center;gap:4px;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;background:transparent;color:var(--text-muted);border:1px solid var(--border);margin-left:auto;white-space:nowrap;">🔄 刷新</button>
-  </nav>
+  </nav><section id="coach" aria-label="今日覆盤">
+<button id="cfloat" hidden onclick="document.getElementById('coach').scrollIntoView()"></button><div class="ctop"><b>今日覆盤　<span id="ctotal"></span></b><button onclick="coach.copy()">複製打卡</button></div>
+<div id="cslots"></div>
+<div class="ctop"><span id="cmsg" role="status"></span><button id="cgo" onclick="coach.start()">開始 5 分鐘</button></div>
+<div class="cactions"><button onclick="coach.deck()">到期自測</button><button onclick="coach.quiz()">陌生語境</button><button onclick="coach.stats()">近七天與薄弱點</button></div>
+<div id="cstudy" hidden></div>
+<details><summary>進度同步、符號與計時說明</summary>
+＝ 直接同義　≈ 語境近義　→ 推論或解釋　⇄ 結構轉換　≠ 辨析<br>早晚各一輪，每項 5 分鐘，可在當天補做。點格子選一項，按開始。切到背景或 90 秒無操作會暫停，上海時間零點換日。同時只用一部裝置計時。<br>
+紀錄只保存在本瀏覽器。更換裝置前匯出到 iCloud Drive，再在另一端匯入合併。重複匯入同一份檔案不會重複計時。複製打卡後貼回對話供核對。
+<div class="cactions"><button onclick="coach.save()">匯出進度</button><button onclick="document.getElementById('cread').click()">匯入合併</button><input hidden id="cread" type="file" accept=".json,application/json" onchange="coach.load(this)"></div>
+</details><div id="cnotify" role="status"></div></section>
+
   <div class="header">
     <div class="header-titles">
       <h1>⚡ 雅思 9.0 核心考点与同义改写看板</h1>
@@ -393,6 +424,133 @@
 </div>
 
 <script>
+const coach=(()=>{
+const $=id=>document.getElementById(id),key='yunjin-ielts-study-v3',labels=['早 · 生詞','早 · 改寫','晚 · 生詞','晚 · 改寫'],grades=['不認識','模糊','掌握']
+const day=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10)
+const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
+const clean=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const msg=t=>$('cnotify').textContent=t
+const combined=()=>typeof vocabData!=='undefined',type=()=>combined()&&currentMainView==='vocab'?0:1
+let db={days:{},cards:{}},device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
+function merge(x){
+ if(!x||!x.days||!x.cards)throw Error()
+ for(const [d,m] of Object.entries(x.days)){
+ if(!/^20\d\d-\d\d-\d\d$/.test(d)||d>day())continue
+ for(const [id,a] of Object.entries(m)){
+ if(!/^d[a-z0-9]{1,18}$/.test(id)||!Array.isArray(a)||a.length!==4||a.some(n=>!Number.isInteger(n)||n<0||n>300))continue
+ const o=db.days[d]??={};o[id]=a.map((n,i)=>Math.max(n,o[id]?.[i]||0))
+ }}
+ for(const [k,c] of Object.entries(x.cards)){
+ if(!/^[vp]:.{1,100}$/.test(k)||![0,1,2].includes(c.g)||!Number.isSafeInteger(c.time)||!Number.isSafeInteger(c.due)||![0,1,2,3,4].includes(c.level))continue
+ if(!db.cards[k]||db.cards[k].time<c.time)db.cards[k]={time:c.time,due:c.due,level:c.level,g:c.g}
+ }}
+function read(){try{merge(JSON.parse(localStorage.getItem(key)||'{"days":{},"cards":{}}'))}catch{msg('瀏覽器儲存不可用，請先匯出進度。')}}
+function write(){try{read();localStorage.setItem(key,JSON.stringify(db))}catch{msg('本機無法儲存，請匯出進度。')}}
+read()
+const totals=(d=date)=>labels.map((_,i)=>Math.min(300,Object.values(db.days[d]||{}).reduce((n,a)=>n+a[i],0)))
+const sum=a=>a.reduce((n,x)=>n+x,0)
+function preferred(t){let a=totals();return a[t]<300?t:a[t+2]<300?t+2:t}
+function paint(){
+ let a=totals(),n=sum(a)
+ $('ctotal').textContent=fmt(n)+' / 20:00'+(n===1200?' ✓':'')
+ labels.forEach((l,i)=>{let b=$('cs'+i);b.className=i===slot?'sel':'';b.querySelector('b').textContent=(a[i]===300?'✓ ':'')+fmt(a[i]);b.querySelector('i').style.width=a[i]/3+'%'})
+ $('cmsg').textContent=n===1200?'今天四項已完成，明天繼續。':note||labels[slot]+' 還差 '+fmt(300-a[slot])
+ $('cfloat').hidden=!run&&!note
+ $('cfloat').textContent=run?labels[slot]+' '+fmt(300-a[slot]):note
+ $('cgo').textContent=run?'暫停':a[slot]===300?'已達標':a[slot]?'繼續':'開始 5 分鐘'
+ $('cgo').disabled=!run&&a[slot]===300
+}
+function stop(t=''){run=false;note=t;write();paint()}
+function tick(){
+ let now=Date.now()
+ if(day()!==date){date=day();slot=preferred(type());stop('新的一天，請重新開始');return}
+ if(!run)return
+ if(document.hidden||now-last>5000||now-active>90000){stop('已暫停，回來後按繼續');return}
+ let secs=Math.floor((now-last)/1000);if(secs<1)return
+ last+=secs*1000
+ let a=(db.days[date]??={})[device]??=[0,0,0,0]
+ a[slot]=Math.min(300,a[slot]+secs);write()
+ if(totals()[slot]===300){let done=labels[slot];stop(done+' 完成，點下一格繼續');return}
+ paint()
+}
+function start(){let was=run;tick();if(was&&!run)return;if(run)return stop();if(totals()[slot]>=300)return
+ note='';active=last=Date.now();run=true;paint()}
+function change(t){if(!ready)return;if(slot%2!==t){stop();slot=preferred(t);hide();paint()}}
+function pick(i){tick();stop()
+ if(!combined()&&i%2===0){location.href=location.protocol==='file:'?'01-生词极速检索中心.html#vocab':'./#vocab';return}
+ if(combined())switchMainView(i%2?'paraphrase':'vocab')
+ slot=i;hide();paint()}
+function report(){let a=totals();return '雅思打卡 '+date+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))}
+async function copy(){tick();const t=report();try{await navigator.clipboard.writeText(t);msg('已複製，貼回對話即可。')}catch{msg(t)}}
+function save(){tick();write();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,report:report(),...db})],{type:'application/json'}));a.download='雅思進度-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+async function load(input){try{if(!input.files[0]||input.files[0].size>5000000)throw Error()
+ let x=JSON.parse(await input.files[0].text());if(x.version!==3)throw Error();stop();merge(x);write();slot=preferred(type());hide();paint();msg('已合併，'+report())}catch{msg('無法匯入，請選擇本看板匯出的 JSON。')}input.value=''}
+const keyOf=x=>x.lemma?'v:'+x.lemma:'p:'+x.id
+function buttons(x,mini=false){
+ const k=keyOf(x),c=db.cards[k],id=encodeURIComponent(k).replaceAll("'",'%27')
+ return '<div class="ratings" onclick="event.stopPropagation()">'+grades.map((g,i)=>'<button class="'+(c?.g===i?'sel':'')+'" onclick="coach.rate(this,decodeURIComponent(\''+id+'\'),'+i+','+mini+')">'+g+'</button>').join('')+'<small>'+(c?'下次 '+day(c.due):'')+'</small></div>'
+}
+function rate(b,k,g,mini){
+ let c=db.cards[k],level=g===2?Math.min(4,c?.g===2?c.level+(day(c.time)===day()?0:1):0):0
+ let now=Date.now(),days=g===0?1:g===1?2:[7,14,30,60,90][level]
+ db.cards[k]={time:now,due:now+days*86400000,g,level};write()
+ if(mini){queue.shift();show();return}
+ let el=b.parentNode;el.querySelectorAll('button').forEach((btn,i)=>btn.className=i===g?'sel':'');el.querySelector('small').textContent='下次 '+day(db.cards[k].due)
+}
+function order(pool){
+ const score=x=>{let c=db.cards[keyOf(x)];return !c?'1'+(x.tags?.includes('expansion')?'1':'0'):day(c.due)<=date?'0'+c.g+day(c.due):'2'+day(c.due)}
+ return pool.filter(x=>{let c=db.cards[keyOf(x)];return !c||day(c.due)<=date}).map(x=>[score(x),Math.random(),x]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]).map(r=>r[2])
+}
+function hide(){$('cstudy').hidden=true;$('cstudy').innerHTML=''}
+function panel(s){let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
+function deck(){queue=order(type()?paraphraseData:vocabData).slice(0,10);show()}
+function show(){
+ const x=queue[0]
+ if(!x)return panel('本輪結束，今天未到期的卡片不會重抽。')
+ let q,a
+ if(x.lemma){q='<b class="word">'+clean(x.lemma)+'</b>　'+clean(x.phonetic)+' <button onclick="coach.speak()">🔊</button><br>回想原文義和一個搭配';a=formatMarkdown(x.def.split('<br>•')[0])}
+ else{q=clean(x.question?[x.passage_code,x.number,x.kind,x.question,x.choices,x.passage].filter(Boolean).join('\n'):'AI 補充 · '+x.pairs.split(/[↔→≠；≈＝⇄]/)[0]);a=clean([x.answer,x.pairs,x.analysis].filter(Boolean).join('\n'))}
+ panel('<b>本輪剩餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
+}
+const drills=[
+['The method was simple but captured every relevant factor.','The method was too simplistic to cover all the factors.','FALSE · every 與未涵蓋全部衝突。simple 本身不含過度簡化的批評。'],
+['The campaign attracted more supporters than last year.','Its goals were easier to achieve.','NOT GIVEN · 支持人數與可行性是兩種比較。'],
+['The species was once thought to have vanished 4,000 years ago. New evidence places its disappearance 1,500 years later.','It disappeared about 2,500 years ago.','TRUE · 向現在移動，距今年數減少。'],
+['Workers coated copper wires with rubber.','What material were the wires made of? ONE WORD ONLY','copper · 橡膠是塗層。'],
+['The new building used less energy.','Operating costs fell.','NOT GIVEN · 能耗沒有直接說明總成本。'],
+['Some participants reported an improvement.','All participants reported an improvement.','NOT GIVEN · some 本身不能證明其餘人沒有改善。'],
+['A company hired two engineers to improve its product.','The engineers founded the company.','NOT GIVEN · 受僱改良設計沒有交代兩人是否參與創辦。'],
+['The team documented a link between sleep and test scores.','Longer sleep caused higher scores.','NOT GIVEN · 關聯未證明因果。'],
+['The museum put off the exhibition until June, when it opened as planned.','The exhibition was cancelled.','FALSE · 延期至六月與取消相反。'],
+['Only members can use the archive.','Non-members can access the archive.','FALSE · only 排除了非會員。'],
+['The cells in a region called the insula responded first.','Which region contained these cells? ONE WORD ONLY','insula · called 說明區域名稱。'],
+['The company reduced production costs by 15% to £85,000.','The new cost was £15,000.','FALSE · by 是變動幅度，to 是最終數值。']]
+function quiz(){quizIdx=quizIdx<0?Math.floor(Math.random()*drills.length):(quizIdx+1)%drills.length
+ let [p,q,a]=drills[quizIdx];panel('<b>AI 原創練習 · '+(q.includes('ONE WORD')?'填空':'TRUE / FALSE / NOT GIVEN')+'</b><div class="cb">'+p+'<br><b>'+q+'</b></div><details><summary>揭曉答案</summary>'+a+'</details><button onclick="coach.quiz()">下一題</button>')}
+function stats(){
+ let days=Array.from({length:7},(_,i)=>day(Date.now()-86400000*i)).map(d=>d.slice(5)+'　'+(db.days[d]?fmt(sum(totals(d)))+(sum(totals(d))===1200?' ✓':''):'無紀錄'))
+ let weak={},items=[]
+ for(const x of paraphraseData){let c=db.cards[keyOf(x)];if(!c||c.g===2)continue
+ if(x.trap)weak[x.trap]=(weak[x.trap]||0)+1;items.push(x.passage_code+' '+(x.number||'AI'))}
+ let words=Object.keys(db.cards).filter(k=>k.startsWith('v:')&&db.cards[k].g<2)
+ panel('<b>近七天 · 上海時間</b><div class="cb">'+days.join('\n')+'</div>目前自評不認識或模糊 · 生詞 '+words.length+'，改寫 '+items.length+'<br>'+clean(words.slice(0,10).map(k=>k.slice(2)).join(' · '))+'<div class="cb co">待加強的考官陷阱\n'+(Object.entries(weak).sort((a,b)=>b[1]-a[1]).map(([k,n])=>clean(k)+' × '+n).join('\n')||'目前沒有已標記的真題錯題')+'</div>'+clean(items.slice(0,8).join(' · ')))
+}
+let ready=false
+function boot(){
+ if(!window.addEventListener)return
+ ready=true;slot=preferred(type())
+ $('cslots').innerHTML=labels.map((l,i)=>'<button id="cs'+i+'" onclick="coach.pick('+i+')">'+l+'<b></b><i></i></button>').join('')
+ for(let ev of ['pointerdown','keydown','scroll','touchstart'])document.addEventListener(ev,()=>{if(run&&Date.now()-active>90000)stop('已暫停，按繼續');active=Date.now()},{capture:true,passive:true})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)stop('已暫停');else tick()})
+ window.addEventListener('pagehide',()=>stop())
+ window.addEventListener('storage',e=>{if(e.key===key){read();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
+ setInterval(tick,1000);paint()
+}
+return {boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
+})();
+
+
+
 const paraphraseData = [
   {
     "id": 117,
@@ -406,14 +564,15 @@ const paraphraseData = [
     "number": "Q14",
     "question": "What did the 2006 discovery of the animal bone reveal about the lynx?",
     "passage": "There is a poem, written around 598 AD, which describes hunting a mystery animal called a llewyn. Nothing seemed to fit, until 2006, when an animal bone, dating from around the same period, was found in the Kinsey Cave in northern England. … Until this discovery, the lynx - a large spotted cat with tasselled ears - was presumed to have died out in Britain at least 6,000 years ago, before the inhabitants of these islands took up farming. … If this is so, it would bring forward the tassel-eared cat's estimated extinction date by roughly 5,000 years.",
-    "pairs": "discovery ↔ find（發現）；was presumed ↔ was previously thought（原先推測）；die out ↔ become extinct（滅絕）；滅絕日期移近現代 ↔ survived longer（存活更久）",
+    "pairs": "discovery ＝ find（發現）；was presumed ＝ was previously thought（原先推測）；die out ＝ become extinct（滅絕）；滅絕日期移近現代 → survived longer（存活更久）",
     "analysis": "舊推測與新發現。先問 2006 年的發現改變了什麼。骨骼年代接近公元 598 年的詩，顯示猞猁存活至更晚。at least 是下限，roughly 是約數，by 表變動幅度。約五千年不能當成新日期，也算不出精確滅絕年份。跨篇對照 C12-T3-P3 Q33，保留限定詞才看得出結論的邊界。",
     "kind": "單選題",
     "rule": "A–D 選一項",
     "choices": "A Its physical appearance was very distinctive. 外貌獨特。\nB Its extinction was linked to the spread of farming. 滅絕和農耕普及有關。\nC It vanished from Britain several thousand years ago. 數千年前消失。\nD It survived in Britain longer than was previously thought. 在英國存活得比以前認為的更久。",
     "questionZh": "2006 年發現的動物骨骼揭示了猞猁的什麼資訊？",
     "passageZh": "一首約作於公元 598 年的詩描述了獵捕神祕動物 llewyn 的場景。一直沒有吻合的解釋，直到 2006 年，人們在英格蘭北部的金西洞穴發現約與詩作同時期的獸骨。 … 在這項發現之前，人們推測猞猁這種耳尖有簇毛的大型斑點貓科動物，至少六千年前就已在英國滅絕，早於當地居民開始耕作的時候。 … 若果真如此，推算的滅絕時間便會朝現代移近約五千年。",
-    "answer": "D · 在英國存活得比原先推測的更久。"
+    "answer": "D · 在英國存活得比原先推測的更久。",
+    "trap": "時間與方向"
   },
   {
     "id": 118,
@@ -427,14 +586,15 @@ const paraphraseData = [
     "number": "Q16",
     "question": "What does the writer suggest about British conservation in the fourth paragraph?",
     "passage": "Such findings present a big challenge to British conservation, which has often selected arbitrary assemblages of plants and animals and sought, at great effort and expense, to prevent them from changing. It has tried to preserve the living world as if it were a jar of pickles, letting nothing in and nothing out, keeping nature in a state of arrested development. But ecosystems are not merely collections of species; they are also the dynamic and ever-shifting relationships between them.",
-    "pairs": "selected arbitrary assemblages ↔ 任意選定物種組合；sought to prevent … from changing ↔ tried to keep … fixed（試圖固定現狀）；arbitrary + arrested development + dynamic relationships → a misguided approach（整段推論）",
+    "pairs": "selected arbitrary assemblages ≈ 任意選定物種組合；sought to prevent … from changing ≈ tried to keep … fixed（試圖固定現狀）；arbitrary + arrested development + dynamic relationships → a misguided approach（整段推論）",
     "analysis": "方法與成效。selected 只述動作，arbitrary 才有負面評價。醃菜罐封住變化，與生態系統持續變動相衝突。題目限定第四段，末段才說舊模式按自身標準也正在失敗。跨篇對照 C12-T3-P3 Q33，評價必須有原文支持，不能自行加上結果。",
     "kind": "單選題",
     "rule": "A–D 選一項",
     "choices": "A It has failed to achieve its aims. 未能達成目標。\nB It is beginning to change direction. 開始轉向。\nC It has taken a misguided approach. 採用欠妥的方法。\nD It has focused on the most widespread species. 側重分布最廣的物種。",
     "questionZh": "作者在第四段如何看待英國的自然保育？",
     "passageZh": "這些發現挑戰了英國的保育方式。人們常任意選定動植物組合，再費盡人力財力試圖阻止它們變化。 這種做法像保存一罐醃菜一樣保存自然界，不准任何東西進出，讓自然停滯不前。 生態系統不僅是物種的集合，也包括物種間不斷變化的關係。",
-    "answer": "C · 採取了方向有誤的保育方法。"
+    "answer": "C · 採取了方向有誤的保育方法。",
+    "trap": "觀點與方法"
   },
   {
     "id": 119,
@@ -448,14 +608,15 @@ const paraphraseData = [
     "number": "Q18",
     "question": "According to the author, what distinguishes rewilding from other environmental campaigns?",
     "passage": "Rewilding is a rare example of an environmental movement in which campaigners articulate what they are for rather than only what they are against. One of the reasons why the enthusiasm for rewilding is spreading so quickly in Britain is that it helps to create a more inspiring vision than the green movement's usual promise of 'Follow us and the world will be slightly less awful than it would otherwise have been.'",
-    "pairs": "what they are for ↔ positive message（正面主張）；more inspiring vision ↔ more appealing message（更吸引人的願景）；articulate what … ↔ express clearly（清楚表達）",
+    "pairs": "what they are for → positive message（正面主張）；more inspiring vision ≈ more appealing message（更吸引人的願景）；articulate what … ≈ express clearly（清楚表達）",
     "analysis": "比較的屬性。more inspiring 評價願景的感召力，原文沒有比較可行性、口才或科學依據。articulate 在正文是動詞，在選項變成形容詞。對照 Q16，先命名評價維度再比選項。對照 C12-T3-P3 Q33，不能只憑相似字面。",
     "kind": "單選題",
     "rule": "A–D 選一項",
     "choices": "A Its objective is more achievable. 目標更易達成。\nB Its supporters are more articulate. 支持者更善於表達。\nC Its positive message is more appealing. 積極訊息更吸引人。\nD It is based on sounder scientific principles. 科學依據更可靠。",
     "questionZh": "作者認為再野化與其他環保運動的區別何在？",
     "passageZh": "再野化是少見的環保運動，倡議者會說清楚自己支持什麼，而不只表明反對什麼。 英國再野化熱潮迅速蔓延，原因之一是它描繪了更鼓舞人心的願景。傳統環保運動常承諾「跟著我們，世界就能比原本稍微少糟一點」。",
-    "answer": "C · 積極主張更有吸引力。"
+    "answer": "C · 積極主張更有吸引力。",
+    "trap": "比較維度"
   },
   {
     "id": 120,
@@ -469,7 +630,7 @@ const paraphraseData = [
     "number": "Q15",
     "question": "",
     "passage": "",
-    "pairs": "creating niches for hundreds of species ↔ increasing biodiversity（為更多物種提供生存空間）；the killers ↔ large predators",
+    "pairs": "creating niches for hundreds of species ≈ increasing biodiversity（為更多物種提供生存空間）；the killers ≈ large predators",
     "analysis": "主語偷換。運作方式改變的是生態系統。大型捕食者透過食物鏈為其他物種創造生存條件。"
   },
   {
@@ -484,7 +645,7 @@ const paraphraseData = [
     "number": "Q17",
     "question": "",
     "passage": "",
-    "pairs": "boost catches in the surrounding seas ↔ practical benefits for the fishing industry（周邊海域漁獲增加）",
+    "pairs": "boost catches in the surrounding seas ≈ practical benefits for the fishing industry（周邊海域漁獲增加）",
     "analysis": "分清禁捕區和周邊海域。局部限制捕魚可以使周邊漁業受益。"
   },
   {
@@ -499,7 +660,7 @@ const paraphraseData = [
     "number": "Q19",
     "question": "",
     "passage": "",
-    "pairs": "no known instance of preying on people ↔ no evidence of putting humans in danger（沒有已知案例）；people ↔ humans",
+    "pairs": "no known instance of preying on people ≈ no evidence of putting humans in danger（沒有已知案例）；people ≈ humans",
     "analysis": "no known instance 限定證據範圍，不能延伸成未來絕不可能。"
   },
   {
@@ -514,7 +675,7 @@ const paraphraseData = [
     "number": "Q20",
     "question": "",
     "passage": "",
-    "pairs": "roe deer ↔ wild animals（下位詞到上位詞）；has exploded ↔ populations have increased enormously（數量暴增）",
+    "pairs": "roe deer ≈ wild animals（下位詞到上位詞）；has exploded ≈ populations have increased enormously（數量暴增）",
     "analysis": "先找 whose populations 的先行詞。激增的是狍鹿數量，捕食者是猞猁。"
   },
   {
@@ -529,7 +690,7 @@ const paraphraseData = [
     "number": "Q21",
     "question": "",
     "passage": "",
-    "pairs": "little risk ↔ minimal threat（極小風險）；sheep and other livestock ↔ farm animals；kept out of the woods ↔ kept away from lynx habitats",
+    "pairs": "little risk ≈ minimal threat（極小風險）；sheep and other livestock ≈ farm animals；kept out of the woods ≈ kept away from lynx habitats",
     "analysis": "保留 provided 條件。牲畜要與猞猁棲地隔開。Q21 的證據在 Q22 之後，摘要題不可硬套順序。"
   },
   {
@@ -544,7 +705,7 @@ const paraphraseData = [
     "number": "Q22",
     "question": "",
     "passage": "",
-    "pairs": "marries well with ↔ links efficiently with（契合）；bringing forests back ↔ returning native trees（恢復森林）；aim ↔ initiatives（目標與相應行動）",
+    "pairs": "marries well with ≈ links efficiently with（契合）；bringing forests back ≈ returning native trees（恢復森林）；aim ≈ initiatives（目標與相應行動）",
     "analysis": "區分恢復的對象與地點。回歸的是樹木，uplands 指地點。原文先說 Q22 再說 Q21。"
   },
   {
@@ -559,7 +720,7 @@ const paraphraseData = [
     "number": "Q23",
     "question": "",
     "passage": "",
-    "pairs": "has now been reintroduced to … ↔ other European regions have already done so；except Britain ↔ Britain is an exception",
+    "pairs": "has now been reintroduced to … ≈ other European regions have already done so；except Britain ≈ Britain is an exception",
     "analysis": "first 需要核對先例。已有歐洲其他地區先做，與英國能成為第一個矛盾。"
   },
   {
@@ -574,7 +735,7 @@ const paraphraseData = [
     "number": "Q24",
     "question": "",
     "passage": "",
-    "pairs": "has tripled ↔ large growth（增至三倍）；roughly 10,000 ↔ about ten thousand",
+    "pairs": "has tripled ≈ large growth（增至三倍）；roughly 10,000 ≈ about ten thousand",
     "analysis": "增幅與預期分開。缺少事前預測，無法比較是否超預期。增至三倍等於增加 200%。"
   },
   {
@@ -589,7 +750,7 @@ const paraphraseData = [
     "number": "Q25",
     "question": "",
     "passage": "",
-    "pairs": "farming has left the hills ↔ changes in agricultural practices；has been able to spread ↔ extended its habitat（擴大分布）",
+    "pairs": "farming has left the hills ≈ changes in agricultural practices；has been able to spread ≈ extended its habitat（擴大分布）",
     "analysis": "農業退出山區讓出空間。這句的 as 引出原因，與 Q24 的數量變化分開。"
   },
   {
@@ -604,7 +765,7 @@ const paraphraseData = [
     "number": "Q26",
     "question": "",
     "passage": "",
-    "pairs": "more lucrative to protect … than to hunt ↔ commercial advantages；tourists will pay ↔ a source of revenue",
+    "pairs": "more lucrative to protect … than to hunt ≈ commercial advantages；tourists will pay ≈ a source of revenue",
     "analysis": "利益來自遊客願付費觀賞。比較的是保護和獵捕的收益。"
   },
   {
@@ -619,7 +780,7 @@ const paraphraseData = [
     "number": "Q14",
     "question": "",
     "passage": "",
-    "pairs": "at least ↔ no less than（下限）；roughly ↔ approximately（約數）；by ↔ 幅度，to ↔ 終值，ago ↔ 距今多久",
+    "pairs": "at least ＝ no less than（下限）；roughly ＝ approximately（約數）；by ≈ 幅度，to ≈ 終值，ago ≈ 距今多久",
     "analysis": "bring a meeting forward 常指把會議提前。此處靠骨骼年代定方向，不能把 forward 背成固定加法。"
   },
   {
@@ -634,7 +795,7 @@ const paraphraseData = [
     "number": "Q14",
     "question": "",
     "passage": "",
-    "pairs": "compelling evidence ↔ convincing evidence；one and the same animal ↔ the same species in this context",
+    "pairs": "compelling evidence ＝ convincing evidence；one and the same animal ≈ the same species in this context",
     "analysis": "證據支持身分相同，接著才推論年代。If this is so 保留條件。"
   },
   {
@@ -649,7 +810,7 @@ const paraphraseData = [
     "number": "Q15",
     "question": "",
     "passage": "",
-    "pairs": "without large predators ↔ lacking large predators；those that retain them ↔ ecosystems that still have them",
+    "pairs": "without large predators ≈ lacking large predators；those that retain them ≈ ecosystems that still have them",
     "analysis": "those 回指生態系統，them 回指大型捕食者。先還原代詞再比較。"
   },
   {
@@ -664,7 +825,7 @@ const paraphraseData = [
     "number": "Q15",
     "question": "",
     "passage": "",
-    "pairs": "letting trees return ↔ allowing trees to come back；permitting rivers to flow ↔ allowing rivers to flow",
+    "pairs": "letting trees return ≈ allowing trees to come back；permitting rivers to flow ≈ allowing rivers to flow",
     "analysis": "let + 受詞 + 原形，allow 或 permit + 受詞 + to do。三個並列動作同屬恢復生態。"
   },
   {
@@ -679,7 +840,7 @@ const paraphraseData = [
     "number": "Q16",
     "question": "",
     "passage": "",
-    "pairs": "not merely … also … ↔ not only … but also …；ever-shifting ↔ constantly changing",
+    "pairs": "not merely … also … ≈ not only … but also …；ever-shifting ≈ constantly changing",
     "analysis": "作者保留物種集合這層意思，補充物種間的關係。不可理解成完全否定前項。"
   },
   {
@@ -694,7 +855,7 @@ const paraphraseData = [
     "number": "Q17",
     "question": "",
     "passage": "",
-    "pairs": "could not be more damaging ↔ extremely harmful（危害極大）；leaving no breeding reserves ↔ leaving nowhere protected for reproduction",
+    "pairs": "could not be more damaging ≈ extremely harmful（危害極大）；leaving no breeding reserves ≈ leaving nowhere protected for reproduction",
     "analysis": "否定加比較級可表最高程度。最有害的是搜遍海底的做法。"
   },
   {
@@ -709,7 +870,7 @@ const paraphraseData = [
     "number": "Q18",
     "question": "",
     "passage": "",
-    "pairs": "slightly less awful ↔ marginally less bad；rather than only what they are against ↔ going beyond opposition",
+    "pairs": "slightly less awful ≈ marginally less bad；rather than only what they are against ≈ going beyond opposition",
     "analysis": "稍微沒那麼糟仍可能很糟。作者用反諷凸顯積極願景的吸引力。"
   },
   {
@@ -724,7 +885,7 @@ const paraphraseData = [
     "number": "Q20",
     "question": "",
     "passage": "",
-    "pairs": "by intensive browsing ↔ by feeding heavily on young shoots；hold back attempts ↔ hinder efforts",
+    "pairs": "by intensive browsing ≈ by feeding heavily on young shoots；hold back attempts ≈ hinder efforts",
     "analysis": "by + 動名詞講方式。阻礙復林的是鹿啃食枝葉。"
   },
   {
@@ -739,7 +900,7 @@ const paraphraseData = [
     "number": "Q20",
     "question": "",
     "passage": "",
-    "pairs": "winkle out ↔ flush out（搜出）；exotic species ↔ non-native species；impenetrable ↔ too dense to enter",
+    "pairs": "winkle out ≈ flush out（搜出）；exotic species ≈ non-native species；impenetrable ≈ too dense to enter",
     "analysis": "狍鹿數量增長與梅花鹿善於藏匿分屬兩條線索。almost impossible 仍保留程度。"
   },
   {
@@ -754,7 +915,7 @@ const paraphraseData = [
     "number": "Q21",
     "question": "",
     "passage": "",
-    "pairs": "as a condition of ↔ as a requirement for；be supposed to ↔ be required to（本句）",
+    "pairs": "as a condition of ≈ as a requirement for；be supposed to ≈ be required to（本句）",
     "analysis": "插入語交代補貼條件。規定應當做到不代表已經做到。"
   },
   {
@@ -769,7 +930,7 @@ const paraphraseData = [
     "number": "Q23",
     "question": "",
     "passage": "",
-    "pairs": "nothing extraordinary ↔ commonplace（平常）；seen from the perspective of ↔ viewed from the standpoint of",
+    "pairs": "nothing extraordinary ≈ commonplace（平常）；seen from the perspective of ≈ viewed from the standpoint of",
     "analysis": "雙重語意轉換。提議在歐洲其他地方很普通，視角影響判斷。"
   },
   {
@@ -784,7 +945,7 @@ const paraphraseData = [
     "number": "Q26",
     "question": "",
     "passage": "",
-    "pairs": "a hint of ↔ an indication of；seek to catalyse ↔ aim to accelerate；preservation-jar model ↔ keeping nature unchanged",
+    "pairs": "a hint of ≈ an indication of；seek to catalyse ≈ aim to accelerate；preservation-jar model ≈ keeping nature unchanged",
     "analysis": "末段回扣醃菜罐。籌建和打算推動只表計畫，結尾的 hope 是修辭。"
   },
   {
@@ -801,11 +962,12 @@ const paraphraseData = [
     "analysis": "主被動轉換 · 括起 made of stone 後，主句是 Beads were covered。原文 coating 表動作，題幹 a coating 指塗層。確認什麼被塗，單看複數無法定案。",
     "questionZh": "公元前 4000 年，石頭製成的 ____ 表面覆蓋著一層人造玻璃。",
     "passageZh": "考古學家甚至發現了可追溯至公元前 4000 年的人造玻璃的證據。當時人造玻璃以釉料形式存在，用來塗覆石珠。",
-    "pairs": "stone beads ↔ beads made of stone；glazes used for ↔ glazes which were used for；coating stone beads ↔ beads were covered in a coating；名詞 + 過去分詞短語（被動） ↔ 名詞 + which / that + be + 過去分詞；beads made of stone ↔ beads which were made of stone",
+    "pairs": "stone beads ⇄ beads made of stone；glazes used for ⇄ glazes which were used for；coating stone beads ⇄ beads were covered in a coating；名詞 + 過去分詞短語（被動） ⇄ 名詞 + which / that + be + 過去分詞；beads made of stone ⇄ beads which were made of stone",
     "kind": "筆記填空",
     "answer": "beads",
     "number": "Q3",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主被動與修飾"
   },
   {
     "id": 76,
@@ -821,11 +983,12 @@ const paraphraseData = [
     "analysis": "人物關係 · 破折號內交代他創辦了公司，機器由他研發並裝在該公司。later 標明後來的規模。判斷這次研發關係，不能把創辦與受聘當成通用反義詞。",
     "questionZh": "Michael Owens 受一家美國大公司聘用，為其設計全自動製瓶機。",
     "passageZh": "1907 年，Michael Owens 在美國研發首部全自動機器，機器裝在其公司的工廠。他是該公司創辦人，公司後來發展成大型製造商 Owens-Illinois。",
-    "pairs": "design ↔ develop；was hired by → 雇主；was developed by → 研發者；founder of → 創辦人",
+    "pairs": "design ≈ develop；was hired by → 雇主；was developed by → 研發者；founder of → 創辦人",
     "kind": "判斷題",
     "answer": "FALSE",
     "number": "Q10",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "主體與對象"
   },
   {
     "id": 77,
@@ -841,11 +1004,12 @@ const paraphraseData = [
     "analysis": "方向相反 · 單看節能不足以推出成本下降。saves 同時支配 fuel 和 production costs，第二個賓語直接交代成本下降。",
     "questionZh": "生產回收玻璃比製造新玻璃更昂貴。",
     "passageZh": "熔化回收玻璃比熔化原材料所需的能源少，因此也節省了燃料與生產成本。",
-    "pairs": "produce ↔ manufacture；saves production costs ↔ costs less to produce；more expensive ≠ costs less（相反）",
+    "pairs": "produce ≈ manufacture；saves production costs → costs less to produce；more expensive ≠ costs less（相反）",
     "kind": "判斷題",
     "answer": "FALSE",
     "number": "Q13",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "時間與方向"
   },
   {
     "id": 86,
@@ -859,7 +1023,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "beads made of stone ↔ stone beads · 材质前置与后置互换。题干已给出石头，空格填物品名。",
+    "pairs": "beads made of stone ≈ stone beads · 材质前置与后置互换。题干已给出石头，空格填物品名。",
     "number": "Q3"
   },
   {
@@ -874,7 +1038,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "语法还原。made of stone 修饰 beads，主句谓语是 were covered。",
-    "pairs": "beads made of stone ↔ beads which were made of stone",
+    "pairs": "beads made of stone ≈ beads which were made of stone",
     "number": "Q3"
   },
   {
@@ -889,7 +1053,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "glazes used for coating stone beads ↔ glazes which were used for coating stone beads · 语法还原。釉料被使用，石珠被涂覆。used for doing 表用途。",
+    "pairs": "glazes used for coating stone beads ≈ glazes which were used for coating stone beads · 语法还原。釉料被使用，石珠被涂覆。used for doing 表用途。",
     "number": "Q3"
   },
   {
@@ -904,7 +1068,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "a coating 指涂层，for coating 指涂覆。原文讲釉料的用途，题干讲石珠表面的结果。",
-    "pairs": "were covered in a coating of man-made glass ↔ glazes used for coating stone beads",
+    "pairs": "were covered in a coating of man-made glass ≈ glazes used for coating stone beads",
     "number": "Q3"
   },
   {
@@ -919,7 +1083,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "设计与研制在此对应。by Owens 是研制者，题干 hired by 后面才是雇主。",
-    "pairs": "design ↔ develop（設計與研發，在本題對應）；by Michael Owens → 研發者",
+    "pairs": "design ≈ develop（設計與研發，在本題對應）；by Michael Owens → 研發者",
     "number": "Q10"
   },
   {
@@ -949,7 +1113,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "熔化原料是製造新玻璃的工序，留意比較的是兩種製造方式。",
-    "pairs": "produce ↔ manufacture；melt recycled glass ↔ 熔化回收玻璃；melt down raw materials ↔ 熔化原材料",
+    "pairs": "produce ≈ manufacture；melt recycled glass ≈ 熔化回收玻璃；melt down raw materials ≈ 熔化原材料",
     "number": "Q13"
   },
   {
@@ -979,7 +1143,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "Early humans used a material called … ↔ a type of natural glass - obsidian - … was first used · 破折号内同位语给出材料名称。题干把被动改为主动。",
+    "pairs": "Early humans used a material called … ≈ a type of natural glass - obsidian - … was first used · 破折号内同位语给出材料名称。题干把被动改为主动。",
     "number": "Q1"
   },
   {
@@ -994,7 +1158,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "tips 在此表示物件的尖端，不能套用「建議」這個常見義。",
-    "pairs": "sharp points ↔ tips（尖端）",
+    "pairs": "sharp points ≈ tips（尖端）",
     "number": "Q2"
   },
   {
@@ -1009,7 +1173,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "glass was coloured because of the … in the material ↔ highly coloured due to the impurities of the raw material · because of 与 due to 都引出原因。空格要填造成颜色的杂质。",
+    "pairs": "glass was coloured because of the … in the material ≈ highly coloured due to the impurities of the raw material · because of 与 due to 都引出原因。空格要填造成颜色的杂质。",
     "number": "Q4"
   },
   {
@@ -1024,7 +1188,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "技术传到欧洲与技术公开是两件事。they 回指 Romans，保密直到帝国崩溃。",
-    "pairs": "Only the Romans knew ↔ guarded the skills … very closely；until 476 AD ↔ until their empire collapsed in 476 AD",
+    "pairs": "Only the Romans knew ≈ guarded the skills … very closely；until 476 AD ≈ until their empire collapsed in 476 AD",
     "number": "Q5"
   },
   {
@@ -1039,7 +1203,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "developed a process using … ↔ by introducing lead to the raw materials · using 对应 by doing，题干要手段中加入的物质。",
+    "pairs": "developed a process using … ≈ by introducing lead to the raw materials · using 对应 by doing，题干要手段中加入的物质。",
     "number": "Q6"
   },
   {
@@ -1054,7 +1218,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "都指工艺目的。counter 是抵消影响，attempted 只表示尝试，不能推断彻底消除。",
-    "pairs": "to avoid the occurrence of … ↔ attempted to counter the effect of clouding",
+    "pairs": "to avoid the occurrence of … ≈ attempted to counter the effect of clouding",
     "number": "Q7"
   },
   {
@@ -1069,7 +1233,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "Mid-19th century … after changes to laws concerning … ↔ after the repeal of the Excise Act in 1845 … heavy taxes · 1845 对应 19 世纪中期。repeal 是废除法令，下一句补出税收。",
+    "pairs": "Mid-19th century … after changes to laws concerning … ≈ after the repeal of the Excise Act in 1845 … heavy taxes · 1845 对应 19 世纪中期。repeal 是废除法令，下一句补出税收。",
     "number": "Q8"
   },
   {
@@ -1084,7 +1248,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "最高级改写为与此前所有方法作比较。留意 any 和时间范围。",
-    "pairs": "the fastest bottle-producing machine … at the time ↔ more than three times quicker than any previous production method",
+    "pairs": "the fastest bottle-producing machine … at the time ≈ more than three times quicker than any previous production method",
     "number": "Q9"
   },
   {
@@ -1114,7 +1278,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "concern for the environment ↔ concern for green issues（關注環境問題）",
+    "pairs": "concern for the environment ≈ concern for green issues（關注環境問題）",
     "number": "Q12"
   },
   {
@@ -1129,7 +1293,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "an increased demand for glass containers ↔ glass bottles and jars are becoming ever more popular · 具体例子归入上位概念 containers。受欢迎程度上升在此对应需求增长。",
+    "pairs": "an increased demand for glass containers ≈ glass bottles and jars are becoming ever more popular · 具体例子归入上位概念 containers。受欢迎程度上升在此对应需求增长。",
     "number": "Q12"
   },
   {
@@ -1144,7 +1308,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "can be traced back to 4000 BC ↔ dates back to 4000 BC · 可追溯至某年。只有前者用被动形式。",
+    "pairs": "can be traced back to 4000 BC ≈ dates back to 4000 BC · 可追溯至某年。只有前者用被动形式。",
     "number": ""
   },
   {
@@ -1159,7 +1323,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "appeared as glazes ↔ took the form of glazes · 以某种形式出现。this 指前文的人造玻璃。",
+    "pairs": "appeared as glazes ≈ took the form of glazes · 以某种形式出现。this 指前文的人造玻璃。",
     "number": ""
   },
   {
@@ -1174,7 +1338,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "became widely known ↔ became widespread · 此处主语是制玻璃的知识，指广泛传播。",
+    "pairs": "became widely known ≈ became widespread · 此处主语是制玻璃的知识，指广泛传播。",
     "number": ""
   },
   {
@@ -1189,7 +1353,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "became known for their expertise ↔ gained a reputation for technical skill · 因技术出名。for 引出原因。",
+    "pairs": "became known for their expertise ≈ gained a reputation for technical skill · 因技术出名。for 引出原因。",
     "number": ""
   },
   {
@@ -1204,7 +1368,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "was extremely useful to ↔ proved invaluable to · invaluable 表示极有价值。",
+    "pairs": "was extremely useful to ≈ proved invaluable to · invaluable 表示极有价值。",
     "number": ""
   },
   {
@@ -1219,7 +1383,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "enabled the production of optical lenses ↔ It is thanks to … that optical lenses … became possible · 把强调句还原成某项发明使生产成为可能。",
+    "pairs": "enabled the production of optical lenses ≈ It is thanks to … that optical lenses … became possible · 把强调句还原成某项发明使生产成为可能。",
     "number": ""
   },
   {
@@ -1234,7 +1398,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "taxes were imposed on ↔ taxes had been placed on … were levied · impose / levy a tax on 表对某对象征税。",
+    "pairs": "taxes were imposed on ≈ taxes had been placed on … were levied · impose / levy a tax on 表对某对象征税。",
     "number": ""
   },
   {
@@ -1249,7 +1413,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "lost access to essential glass suppliers ↔ became cut off from essential glass suppliers · 与供应商失去联系或供应渠道中断。",
+    "pairs": "lost access to essential glass suppliers ≈ became cut off from essential glass suppliers · 与供应商失去联系或供应渠道中断。",
     "number": ""
   },
   {
@@ -1264,7 +1428,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "seen as 表被视为。rather than 引出当时未被归入的类别。",
-    "pairs": "was regarded as a craft ↔ had been seen as a craft",
+    "pairs": "was regarded as a craft ≈ had been seen as a craft",
     "number": ""
   },
   {
@@ -1279,7 +1443,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "are essential for retaining market share ↔ are critical to maintaining market share · critical 表至关重要，maintain 与 retain 在此都指保住份额。",
+    "pairs": "are essential for retaining market share ≈ are critical to maintaining market share · critical 表至关重要，maintain 与 retain 在此都指保住份额。",
     "number": ""
   },
   {
@@ -1294,7 +1458,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "save … being sent 表避免某种结果，区别于 saves fuel 的节省。",
-    "pairs": "prevents used containers from going to landfill ↔ saves used glass containers being sent to landfill",
+    "pairs": "prevents used containers from going to landfill ≈ saves used glass containers being sent to landfill",
     "number": ""
   },
   {
@@ -1309,7 +1473,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "quarry 在这里指开采。thus doing 引出结果，减少需求不等于完全停止开采。",
-    "pairs": "less extraction is needed, conserving resources ↔ reduces the need for raw materials to be quarried, thus saving precious resources",
+    "pairs": "less extraction is needed, conserving resources ≈ reduces the need for raw materials to be quarried, thus saving precious resources",
     "number": ""
   },
   {
@@ -1324,7 +1488,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "human interference → hunting / habitat destruction（人為干預包括獵捕和破壞棲地）；took captive ↔ captured（捕捉）",
+    "pairs": "human interference → hunting / habitat destruction（人為干預包括獵捕和破壞棲地）；took captive ≈ captured（捕捉）",
     "number": ""
   },
   {
@@ -1339,7 +1503,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "repatriation ↔ returning animals to their native habitat（放歸原棲地）；bred in captivity ↔ captive breeding（圈養繁殖）",
+    "pairs": "repatriation ≈ returning animals to their native habitat（放歸原棲地）；bred in captivity ≈ captive breeding（圈養繁殖）",
     "number": ""
   },
   {
@@ -1356,11 +1520,12 @@ const paraphraseData = [
     "analysis": "選項排除 · 先核對 NB 是否允許重選段落。分類動作和地理範圍兩項證據必須同時成立。",
     "questionZh": "提到按疾病在地理上傳播的範圍來分類。",
     "passageZh": "研究者設法找出清楚的方法，把病症、疾病和流行病按地方和全球規模分類。",
-    "pairs": "classifying diseases ↔ categorising illnesses, diseases and epidemics；how far they extend geographically ↔ local and global scales",
+    "pairs": "classifying diseases ≈ categorising illnesses, diseases and epidemics；how far they extend geographically ≈ local and global scales",
     "kind": "段落信息配對",
     "answer": "F",
     "number": "Q16",
-    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組"
+    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組",
+    "trap": "題型規則與題序"
   },
   {
     "id": 48,
@@ -1376,11 +1541,12 @@ const paraphraseData = [
     "analysis": "形近詞 · on the one hand 和 on the other 引出兩個學術領域，說明 mixture 如何構成。",
     "questionZh": "將健康地理學描述為多個學術領域的結合。",
     "passageZh": "健康地理學結合了地理知識與分析、解讀地理資訊的方法，以及對全球健康、疾病和醫療實踐的研究。",
-    "pairs": "mixture ↔ combination；different academic fields ↔ geography + the study of health",
+    "pairs": "mixture ＝ combination；different academic fields → geography + the study of health",
     "kind": "段落信息配對",
     "answer": "D",
     "number": "Q18",
-    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組"
+    "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組",
+    "trap": "原詞與近義干擾"
   },
   {
     "id": 49,
@@ -1396,11 +1562,12 @@ const paraphraseData = [
     "analysis": "主客體轉換 · resistant to 修飾感染。題幹把視角換到藥物，感染越耐藥，藥物越難奏效。",
     "questionZh": "因為人與人之間的接觸增多，____ 正逐漸失去效用。",
     "passageZh": "A 段。在全球化程度日益提高的世界，人與人接觸增多……因此，對抗生素有耐藥性的超級病毒與其他感染越來越常見。",
-    "pairs": "more contact ↔ come into contact；losing their usefulness ↔ infections resistant to antibiotics",
+    "pairs": "more contact ≈ come into contact；losing their usefulness ≈ infections resistant to antibiotics",
     "kind": "句子填空",
     "answer": "antibiotics",
     "number": "Q21",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主體與對象"
   },
   {
     "id": 50,
@@ -1416,11 +1583,12 @@ const paraphraseData = [
     "analysis": "修飾關係 · 句尾已有地區。主語要填能傳病的生物，原文用定語從句描述牠。",
     "questionZh": "傳播疾病的 ____ 最可能出現在炎熱潮濕的地區。",
     "passageZh": "B 段。易發瘧疾的地區通常位於熱帶，溫暖潮濕的環境有利於能傳播這種疾病的蚊子生長。",
-    "pairs": "disease-causing ↔ that can give people this disease；hot, damp ≈ warm and damp",
+    "pairs": "disease-causing ⇄ that can give people this disease；hot, damp ≈ warm and damp",
     "kind": "句子填空",
     "answer": "mosquitos / mosquitoes",
     "number": "Q22",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主被動與修飾"
   },
   {
     "id": 51,
@@ -1436,11 +1604,12 @@ const paraphraseData = [
     "analysis": "方向誤判 · prevent … from 表阻礙。such as 後面要填隔在村莊和醫院之間的實物。",
     "questionZh": "像 ____ 這樣的實體屏障可能使人無法到達醫院。",
     "passageZh": "G 段。例如，村莊與最近的醫院之間隔著一座山，人們可能很難獲得醫療服務。",
-    "pairs": "such as ↔ for instance；prevent … from reaching ↔ very difficult to get medical attention；barrier ↔ mountain",
+    "pairs": "such as ＝ for instance；prevent … from reaching ≈ very difficult to get medical attention；barrier ≈ mountain",
     "kind": "句子填空",
     "answer": "mountain",
     "number": "Q26",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "時間與方向"
   },
   {
     "id": 52,
@@ -1454,7 +1623,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "certain 只涵蓋部分疾病。",
-    "pairs": "not all diseases can be eliminated ↔ only certain illnesses can be eradicated（只有部分疾病能根除）",
+    "pairs": "not all diseases can be eliminated ≈ only certain illnesses can be eradicated（只有部分疾病能根除）",
     "number": ""
   },
   {
@@ -1469,7 +1638,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "比較的是不同群體獲得醫療服務的機會。",
-    "pairs": "reasons why the level of access to healthcare can vary ↔ discrepancies between the availability of healthcare （医疗可及性水平存在差异的原因）",
+    "pairs": "reasons why the level of access to healthcare can vary ≈ discrepancies between the availability of healthcare （医疗可及性水平存在差异的原因）",
     "number": ""
   },
   {
@@ -1484,7 +1653,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "罕見仍可能發生。高海拔沙漠是地區類型的實例。",
-    "pairs": "a particular illness is rare ↔ much less of a problem（較少見）；thanks to better … ↔ due to improvements in …（由於改善）",
+    "pairs": "a particular illness is rare ≈ much less of a problem（較少見）；thanks to better … ≈ due to improvements in …（由於改善）",
     "number": ""
   },
   {
@@ -1514,7 +1683,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "re-emerge 表示消失後重現。疾病與人類行為是結果與成因。",
-    "pairs": "growing after having been eradicated ↔ re-emerging（再度出現）；physical conditions → asthma / lung problems；human behaviour → driving / burning coal / cutting down forests",
+    "pairs": "growing after having been eradicated ≈ re-emerging（再度出現）；physical conditions → asthma / lung problems；human behaviour → driving / burning coal / cutting down forests",
     "number": ""
   },
   {
@@ -1529,7 +1698,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "coal 是燃料的一種。砍伐森林是城市擴張造成的影響。",
-    "pairs": "burn a particular fuel → run on coal power（以煤炭為動力）；growth of cities ↔ expansion of big cities（城市擴張）",
+    "pairs": "burn a particular fuel → run on coal power（以煤炭為動力）；growth of cities ≈ expansion of big cities（城市擴張）",
     "number": ""
   },
   {
@@ -1546,11 +1715,12 @@ const paraphraseData = [
     "analysis": "修飾關係 · 活躍的是神經元，called 引出所在腦區的名稱。用破折號後的 a region 核對類別。",
     "questionZh": "研究者還觀察到，名為（29）____ 的腦區內，神經元在參與者最喜愛的樂段到來前特別活躍，這段時間稱為（30）____。",
     "passageZh": "尾狀核是與學習刺激和反應的關聯、預期食物等獎賞有關的腦區。其中的多巴胺神經元在參與者最喜愛的樂段前約 15 秒最活躍。",
-    "pairs": "area of the brain ↔ a region of the brain；area … called … ↔ caudate — a region …",
+    "pairs": "area of the brain ＝ a region of the brain；area … called … ⇄ caudate — a region …",
     "kind": "摘要填空",
     "answer": "caudate",
     "number": "Q29",
-    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 29 空"
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 29 空",
+    "trap": "主被動與修飾"
   },
   {
     "id": 59,
@@ -1566,11 +1736,12 @@ const paraphraseData = [
     "analysis": "答案類別 · period 限定時間段。this 回指喜愛的樂段到來之前，身體感受不能當作時間段的名稱。",
     "questionZh": "研究者還觀察到，名為（29）____ 的腦區內，神經元在參與者最喜愛的樂段到來前特別活躍，這段時間稱為（30）____。",
     "passageZh": "研究者把這段時間稱為預期階段，並認為這種活動幫助我們預測最愛的樂段即將到來。",
-    "pairs": "the period known as ↔ researchers call this；just before ↔ predict the arrival",
+    "pairs": "the period known as ≈ researchers call this；just before ≈ predict the arrival",
     "kind": "摘要填空",
     "answer": "anticipatory phase",
     "number": "Q30",
-    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 30 空"
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞 · 本題填第 30 空",
+    "trap": "主被動與修飾"
   },
   {
     "id": 60,
@@ -1586,12 +1757,13 @@ const paraphraseData = [
     "analysis": "程度加重 · rather straightforward 只說流程相當直接。too simplistic 額外批評方法過度簡化。impressively 才顯示作者對精度的肯定。",
     "questionZh": "作者在第二段對蒙特利爾研究有何評價？",
     "passageZh": "儘管研究用了功能磁共振成像和配體正電子發射斷層掃描等技術，實驗本身相當直接。結合兩種方法，讓科學家精確而詳細地呈現音樂在腦中的反應。",
-    "pairs": "remarkably precise ↔ impressively exact；data ↔ detailed portrait；rather straightforward ≠ too simplistic",
+    "pairs": "remarkably precise ≈ impressively exact；data ≈ detailed portrait；rather straightforward ≠ too simplistic",
     "kind": "單選",
     "answer": "C. It produced some remarkably precise data.（得出非常精確的數據）",
     "number": "Q33",
     "rule": "從 A–D 選一項",
-    "choices": "A. Original research goals\nB. An oversimplified approach\nC. Highly accurate results\nD. Needlessly complicated equipment"
+    "choices": "A. Original research goals\nB. An oversimplified approach\nC. Highly accurate results\nD. Needlessly complicated equipment",
+    "trap": "程度與評價"
   },
   {
     "id": 61,
@@ -1607,12 +1779,13 @@ const paraphraseData = [
     "analysis": "引用目的 · To demonstrate 說明引用目的，analysed 交代做法。this 回指延遲滿足聽眾期待的原理，例子為研究發現提供支持。",
     "questionZh": "作者為何提及 Meyer 對音樂與情緒的研究？",
     "passageZh": "為了說明這個心理原理，音樂學家 Meyer 在 1956 年出版的《音樂中的情緒與意義》中分析了貝多芬升 C 小調弦樂四重奏作品 131 的第五樂章。",
-    "pairs": "offer support ↔ demonstrate this psychological principle；work ↔ analysed the 5th movement",
+    "pairs": "offer support ≈ demonstrate this psychological principle；work ≈ analysed the 5th movement",
     "kind": "單選",
     "answer": "B. to offer support for the findings of the Montreal study（支持蒙特利爾研究結果）",
     "number": "Q35",
     "rule": "從 A–D 選一項",
-    "choices": "A. Introduce a new theory\nB. Support the Montreal findings\nC. Call for more research\nD. Challenge the Montreal findings"
+    "choices": "A. Introduce a new theory\nB. Support the Montreal findings\nC. Call for more research\nD. Challenge the Montreal findings",
+    "trap": "因果與目的"
   },
   {
     "id": 62,
@@ -1628,12 +1801,13 @@ const paraphraseData = [
     "analysis": "主語偷換 · 核對研究測量的對象和時間。神經元最活躍的時刻在喜愛的樂段開始之前。",
     "questionZh": "蒙特利爾研究者發現了什麼？",
     "passageZh": "尾狀核是與學習刺激和反應的關聯、預期食物等獎賞有關的腦區。其中的多巴胺神經元在參與者最喜愛的樂段前約 15 秒最活躍。",
-    "pairs": "discovered ↔ finding；prior to ↔ around 15 seconds before；key points ↔ favourite moments",
+    "pairs": "discovered ⇄ finding；prior to ≈ around 15 seconds before；key points ≈ favourite moments",
     "kind": "句尾配對",
     "answer": "F. Neuron activity increases prior to key points in a musical piece.（神經元活動在關鍵樂段前增強）",
     "number": "Q37",
     "rule": "從 A–F 選一句補全題幹",
-    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments.",
+    "trap": "主體與對象"
   },
   {
     "id": 63,
@@ -1649,12 +1823,13 @@ const paraphraseData = [
     "analysis": "跨句推論 · 首句說神經元適應獎賞，次句解釋反應減弱。適應不等於完全停止活動。",
     "questionZh": "許多研究表明什麼？",
     "passageZh": "許多研究已表明，多巴胺神經元很快適應可預測的獎賞。知道接下來會發生什麼，我們便不再興奮。",
-    "pairs": "many ↔ numerous；outcomes become predictable ↔ know what’s going to happen next；activity decreases ↔ adapt / don’t get excited",
+    "pairs": "many ＝ numerous；outcomes become predictable ≈ know what’s going to happen next；activity decreases ≈ adapt / don’t get excited",
     "kind": "句尾配對",
     "answer": "B. Neuron activity decreases if outcomes become predictable.（結果可預測時神經元活動減弱）",
     "number": "Q38",
     "rule": "從 A–F 選一句補全題幹",
-    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments.",
+    "trap": "無依據推論"
   },
   {
     "id": 64,
@@ -1670,12 +1845,13 @@ const paraphraseData = [
     "analysis": "時間順序 · 最後仍給出了和弦。保留不確定性是目的，推遲重複才是具體手法。",
     "questionZh": "Meyer 對貝多芬音樂的分析顯示什麼？",
     "passageZh": "他刻意延後重複，想在音樂中保留一點不確定性，讓大腦渴求遲遲沒給的和弦。貝多芬把和弦留到最後。",
-    "pairs": "delays ↔ holds off / saves … for the end；expect to hear ↔ beg for the one chord",
+    "pairs": "delays ＝ holds off；saves … for the end → 延後到最後；expect to hear ≈ beg for the one chord",
     "kind": "句尾配對",
     "answer": "E. Emotive music delays giving listeners what they expect to hear.（音樂延遲呈現聽眾期待的聲音）",
     "number": "Q39",
     "rule": "從 A–F 選一句補全題幹",
-    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments."
+    "choices": "A. Our starting mood shapes our response.\nB. Predictable results reduce neural activity.\nC. Music evokes real images and events.\nD. Past experiences shape our reactions.\nE. The expected sound is postponed.\nF. Neural activity rises ahead of key moments.",
+    "trap": "時間與方向"
   },
   {
     "id": 65,
@@ -1689,7 +1865,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "题干概括招募渠道。217 人是候选者，筛选后的 10 人才是受试者。",
-    "pairs": "recruited for the study through advertisements ↔ responded to advertisements → narrowed down the subject pool to ten",
+    "pairs": "recruited for the study through advertisements ≈ responded to advertisements → narrowed down the subject pool to ten",
     "number": "Q27"
   },
   {
@@ -1719,7 +1895,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "associated with ↔ linked with；感觉内容填 pleasure。不要把表示关联的措辞升级成因果。",
-    "pairs": "associated with feeling … ↔ linked with the experience of pleasure",
+    "pairs": "associated with feeling … ≈ linked with the experience of pleasure",
     "number": "Q28"
   },
   {
@@ -1734,7 +1910,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "expectation ↔ anticipating；food and other X 把 food 归入 X。题干换成类别在前、例子在后的 such as 结构。",
-    "pairs": "the expectation of reward stimuli such as … ↔ anticipating food and other reward stimuli",
+    "pairs": "the expectation of reward stimuli such as … ≈ anticipating food and other reward stimuli",
     "number": "Q31"
   },
   {
@@ -1764,7 +1940,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "timing 概括具体秒数和 before；有脑区名不代表作者最感兴趣的是哪个脑区。",
-    "pairs": "the timing of participants’ neural responses ↔ most active around 15 seconds before the participants’ favourite moments",
+    "pairs": "the timing of participants’ neural responses ≈ most active around 15 seconds before the participants’ favourite moments",
     "number": "Q34"
   },
   {
@@ -1779,7 +1955,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "internal ↔ of the music itself。迈耶关注乐曲内部事件如何展开；辨清转折两侧分别是谁的观点。",
-    "pairs": "the internal structure of the musical composition ↔ the unfolding events of the music itself；embodied meaning",
+    "pairs": "the internal structure of the musical composition ≈ the unfolding events of the music itself；embodied meaning",
     "number": "Q36"
   },
   {
@@ -1794,7 +1970,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "bring to mind 是唤起联想；actual ↔ real，pictures ↔ images。此处归于 earlier theories。",
-    "pairs": "bring to mind actual pictures and events ↔ refer to the real world of images and experiences；connotative meaning",
+    "pairs": "bring to mind actual pictures and events ≈ refer to the real world of images and experiences；connotative meaning",
     "number": "Q40"
   },
   {
@@ -1809,7 +1985,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "两个比较级给出同向变化；等待越久，模式回归时释放越强。",
-    "pairs": "a longer wait for the expected pattern brings a stronger emotional release ↔ the longer … the greater …",
+    "pairs": "a longer wait for the expected pattern brings a stronger emotional release ≈ the longer … the greater …",
     "number": ""
   },
   {
@@ -1824,7 +2000,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "have yet to 表示尚未发生，不表示永不发生；区分对奖赏的期待和实际获得奖赏。",
-    "pairs": "the peak response precedes the reward itself ↔ preceding the acoustic climax；the chills have yet to arrive",
+    "pairs": "the peak response precedes the reward itself ≈ preceding the acoustic climax；the chills have yet to arrive",
     "number": ""
   },
   {
@@ -1841,11 +2017,12 @@ const paraphraseData = [
     "analysis": "限定條件 · 合作是限定條件。只提到農業困難的段落不夠，還要交代組織合作的代價。",
     "questionZh": "提到促成農民之間合作的困難。",
     "passageZh": "Giel Ton 提醒，集體行動需要付出代價。組織協調、建立信任和嘗試都要耗費時間、精力與金錢。",
-    "pairs": "co-operation ↔ collective action；difficulties ↔ takes time, effort and money",
+    "pairs": "co-operation ≈ collective action；difficulties → takes time, effort and money",
     "kind": "段落信息配對",
     "answer": "H",
     "number": "Q3",
-    "rule": "選段落 A–I · 找出支持題幹的詞組"
+    "rule": "選段落 A–I · 找出支持題幹的詞組",
+    "trap": "範圍與限定"
   },
   {
     "id": 2,
@@ -1861,12 +2038,13 @@ const paraphraseData = [
     "analysis": "概念混淆 · 福利計劃直接緩解貧困。修路和建倉雖然也需要政府花錢，卻屬於基礎設施。",
     "questionZh": "政府的經濟援助可以改善農民的生活水平。",
     "passageZh": "E 段。樊勝根以埃塞俄比亞、巴西和墨西哥為例，指出社會保障與公共福利計劃有助減輕農戶貧困，降低他們受農業衝擊的風險。",
-    "pairs": "financial assistance ↔ social safety nets / public welfare programmes；improve the standard of living ↔ address poverty",
+    "pairs": "financial assistance ≈ social safety nets / public welfare programmes；improve the standard of living ≈ address poverty",
     "kind": "人名配對",
     "answer": "C · Shenggen Fan",
     "number": "Q6",
     "rule": "選人物 A–G · NB 可重複選",
-    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht"
+    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht",
+    "trap": "原詞與近義干擾"
   },
   {
     "id": 3,
@@ -1882,12 +2060,13 @@ const paraphraseData = [
     "analysis": "選項排除 · 道路和儲存設施都是 infrastructure 的例子。配對要核對提出這些例子的人。",
     "questionZh": "改善基礎設施可以顯著影響農民面對的風險。",
     "passageZh": "D 段。Nwanze 認為，政府可修路讓農產品更快運往市場，或提供儲水、儲糧設施以減少損失，從而大幅降低風險。",
-    "pairs": "infrastructure ↔ roads / storage facilities；have a major impact on risk ↔ significantly reduce risks",
+    "pairs": "infrastructure → roads / storage facilities；have a major impact on risk ≈ significantly reduce risks",
     "kind": "人名配對",
     "answer": "A · Kanayo F. Nwanze",
     "number": "Q9",
     "rule": "選人物 A–G · NB 可重複選",
-    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht"
+    "choices": "A. Kanayo F. Nwanze\nB. Sophia Murphy\nC. Shenggen Fan\nD. Rokeya Kabir\nE. Pat Mooney\nF. Giel Ton\nG. Sonali Bisht",
+    "trap": "原詞與近義干擾"
   },
   {
     "id": 4,
@@ -1903,12 +2082,13 @@ const paraphraseData = [
     "analysis": "漏選同義詞 · 一個問題來自氣候，另一個來自交易。中間商能操縱價格，解釋了農戶為何處於弱勢。",
     "questionZh": "文中提到哪兩個影響發展中國家小農的問題？",
     "passageZh": "G 段。氣候變化加劇極端天氣的強度與頻率，使小農更脆弱。I 段。中間收購商利用農民的弱勢操控價格，往往加劇市場價格波動。",
-    "pairs": "small farms ↔ smallholders；changing weather patterns ↔ climate change / extreme weather；intermediary buyers ↔ intermediary purchasers",
+    "pairs": "small farms ≈ smallholders；changing weather patterns ≈ climate change / extreme weather；intermediary buyers ≈ intermediary purchasers",
     "kind": "五選二",
     "answer": "D. the effects of changing weather patterns + E. having to sell their goods to intermediary buyers（天氣變化的影響、向中間商出售貨物）",
     "number": "Q10–11",
     "rule": "從 A–E 選兩項",
-    "choices": "A. Weak demand for local produce\nB. Insufficient irrigation schemes\nC. No access to insurance\nD. Changing climate\nE. Reliance on middlemen to sell produce"
+    "choices": "A. Weak demand for local produce\nB. Insufficient irrigation schemes\nC. No access to insurance\nD. Changing climate\nE. Reliance on middlemen to sell produce",
+    "trap": "原詞與近義干擾"
   },
   {
     "id": 5,
@@ -1924,12 +2104,13 @@ const paraphraseData = [
     "analysis": "熟詞生義 · interested parties 指利益相關者。認購則涉及消費者投入資金，兩項建議分別落在兩段。",
     "questionZh": "文中建議採取哪兩項行動來改善農民的處境？",
     "passageZh": "H 段。Vernooij 和 Beukeboom 等人主張企業、政府、科學家和公民社會從價值鏈起點就合作。I 段。社區支持型農業讓消費者透過認購投資當地農戶，保障生產者得到公平價格。",
-    "pairs": "interested parties ↔ stakeholders；organising co-operation ↔ work together；take a financial stake ↔ invest by subscription",
+    "pairs": "interested parties ＝ stakeholders；organising co-operation ≈ work together；take a financial stake ≈ invest by subscription",
     "kind": "五選二",
     "answer": "C. organising co-operation between a wide range of interested parties + D. encouraging consumers to take a financial stake in farming（多方合作、鼓勵消費者投資農業）",
     "number": "Q12–13",
     "rule": "從 A–E 選兩項",
-    "choices": "A. Smaller food reserves\nB. Seasonal price increases\nC. Cooperation among stakeholders\nD. Consumer investment in farms\nE. Explaining price changes to buyers"
+    "choices": "A. Smaller food reserves\nB. Seasonal price increases\nC. Cooperation among stakeholders\nD. Consumer investment in farms\nE. Explaining price changes to buyers",
+    "trap": "原詞與近義干擾"
   },
   {
     "id": 6,
@@ -1943,7 +2124,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "a wide range of interested parties ↔ all stakeholders （广泛的利益相关方）",
+    "pairs": "a wide range of interested parties ≈ all stakeholders （广泛的利益相关方）",
     "number": ""
   },
   {
@@ -1958,7 +2139,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "價格波動和單方面定價描述不同現象。",
-    "pairs": "market price volatility / dictate prices ↔ unstable market prices / control pricing unilaterally （市场价格剧烈波动 / 操纵定价）",
+    "pairs": "market price volatility / dictate prices ≈ unstable market prices / control pricing unilaterally （市场价格剧烈波动 / 操纵定价）",
     "number": ""
   },
   {
@@ -1975,12 +2156,13 @@ const paraphraseData = [
     "analysis": "段落主旨 · however 後對照多年後的回憶和當時的日記。兩個版本講的是同一趟旅程。",
     "questionZh": "為 E 段選出標題。",
     "passageZh": "E 段。不過，《印加失落之城》是旅程多年後、直到 1948 年才寫成的回顧。當時的日記顯示，他逐漸才認識到發現的價值。",
-    "pairs": "different accounts ↔ a work of hindsight / journal entries of the time；same journey ↔ his journey",
+    "pairs": "different accounts ≈ a work of hindsight / journal entries of the time；same journey ≈ his journey",
     "kind": "段落標題配對",
     "answer": "i. Different accounts of the same journey（同一旅程的不同記述）",
     "number": "Q18",
     "rule": "從 i–viii 選一個標題",
-    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest",
+    "trap": "主旨與例證"
   },
   {
     "id": 9,
@@ -1996,12 +2178,13 @@ const paraphraseData = [
     "analysis": "段落主旨 · broke the story 指公開報導。兩個 whether 引出作者提出的猜想，共同支持「發表理論」。",
     "questionZh": "為 F 段選出標題。",
     "passageZh": "F 段。他為 1913 年 4 月向全世界披露發現的《國家地理》文章執筆時，需要提出重要見解。他猜測這裡可能是首位印加人曼科的出生地，也可能是史家所稱的印加最後之城。",
-    "pairs": "publishes ↔ broke the story to the world；theory ↔ big idea / wondered whether",
+    "pairs": "publishes ≈ broke the story to the world；theory ≈ big idea / wondered whether",
     "kind": "段落標題配對",
     "answer": "vii. Bingham publishes his theory（Bingham 發表理論）",
     "number": "Q19",
     "rule": "從 i–viii 選一個標題",
-    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest",
+    "trap": "主旨與例證"
   },
   {
     "id": 10,
@@ -2017,12 +2200,13 @@ const paraphraseData = [
     "analysis": "主語偷換 · 看 gained 的主語。獲得廣泛認同的是一種觀點，原文未把這一觀點歸給 Bingham。",
     "questionZh": "為 G 段選出標題。",
     "passageZh": "G 段。近年廣為接受的觀點認為，馬丘比丘是印加皇帝為躲避庫斯科寒冬修建的鄉間別苑，供權貴欣賞宏偉建築與壯麗景色。",
-    "pairs": "a common belief ↔ an idea which has gained wide acceptance",
+    "pairs": "a common belief ≈ an idea which has gained wide acceptance",
     "kind": "段落標題配對",
     "answer": "iii. A common belief（廣為接受的觀點）",
     "number": "Q20",
     "rule": "從 i–viii 選一個標題",
-    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest"
+    "choices": "i. Contrasting versions of one trip\nii. Support for Bingham\niii. A widely held view\niv. Purpose of the expedition\nv. A vivid account\nvi. An alternative path\nvii. Bingham makes his ideas public\nviii. Bingham shows little interest",
+    "trap": "主體與對象"
   },
   {
     "id": 11,
@@ -2038,11 +2222,12 @@ const paraphraseData = [
     "analysis": "目的臆測 · 發表理論與回訪即使都發生過，也需要證據把回訪和求證連成目的關係。",
     "questionZh": "Bingham 重返馬丘比丘是為了尋找支持自己理論的證據。",
     "passageZh": "他為 1913 年 4 月向世界披露發現的《國家地理》文章執筆時，知道需要提出一個重要見解。這段只談寫作，回訪目的未交代。",
-    "pairs": "in order to ↔ for the purpose of（目的）；find evidence to support his theory → 文中未交代",
+    "pairs": "in order to ＝ for the purpose of（目的）；find evidence to support his theory → 文中未交代",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
     "number": "Q24",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "因果與目的"
   },
   {
     "id": 12,
@@ -2058,11 +2243,12 @@ const paraphraseData = [
     "analysis": "動作對象 · 冒號前說誰受益，後面的 to enable 才說明開路的目的。空格要填被運送的物品。",
     "questionZh": "帶 Bingham 沿烏魯班巴河谷前行的小路，原本為運送 ____ 而開闢。",
     "passageZh": "B 段。七月底出發時，他們比早先的旅客多了一項便利。峽谷中新近炸出一條路，讓騾子可以把橡膠從叢林運上來。",
-    "pairs": "had been created ↔ had been blasted；for the transportation of ↔ to enable … to be brought up",
+    "pairs": "had been created ≈ had been blasted；for the transportation of ≈ to enable … to be brought up",
     "kind": "句子填空",
     "answer": "rubber",
     "number": "Q25",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主體與對象"
   },
   {
     "id": 13,
@@ -2076,7 +2262,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "a work of hindsight ↔ retrospective account written years later （事后追忆之作）",
+    "pairs": "a work of hindsight ≈ retrospective account written years later （事后追忆之作）",
     "number": ""
   },
   {
@@ -2091,7 +2277,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "gain wide acceptance ↔ become a common belief / prevailing consensus （获得广泛认同）",
+    "pairs": "gain wide acceptance ≈ become a common belief / prevailing consensus （获得广泛认同）",
     "number": ""
   },
   {
@@ -2106,7 +2292,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "break the story 指率先披露消息。",
-    "pairs": "break the story to the world / chroniclers ↔ publish findings publicly / historical recorders （向世界首发消息 / 编年史家）",
+    "pairs": "break the story to the world / chroniclers ≈ publish findings publicly / historical recorders （向世界首发消息 / 编年史家）",
     "number": ""
   },
   {
@@ -2123,11 +2309,12 @@ const paraphraseData = [
     "analysis": "動作對象 · 研究者觀察眼球運動，從中獲得證據。空格要求觀察對象。",
     "questionZh": "觀察俄英雙語者按要求挑選指定物品時的 ____。",
     "passageZh": "B 段。關於「語言共同激活」這一現象，部分最有說服力的證據來自對眼球運動的研究。",
-    "pairs": "observing ↔ studying；what researchers observed ↔ eye movements",
+    "pairs": "observing ≈ studying；what researchers observed → eye movements",
     "kind": "表格填空",
     "answer": "eye movements",
     "number": "Q27",
-    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞"
+    "rule": "NO MORE THAN TWO WORDS · 從原文填 1–2 詞",
+    "trap": "主體與對象"
   },
   {
     "id": 17,
@@ -2143,11 +2330,12 @@ const paraphraseData = [
     "analysis": "缺少比較 · 開始猜測的時間無法說明猜對的比例，文中也沒有比較兩組人的準確率。",
     "questionZh": "雙語者比單語者更擅長在單詞還沒說完時就猜對它。",
     "passageZh": "B 段。早在一個詞說完之前，大腦的語言系統便開始猜它可能是哪個詞。",
-    "pairs": "before they are finished ↔ long before the word is finished；guess correctly ≠ begin to guess",
+    "pairs": "before they are finished ≈ long before the word is finished；guess correctly ≠ begin to guess",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
     "number": "Q33",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "比較維度"
   },
   {
     "id": 18,
@@ -2163,11 +2351,12 @@ const paraphraseData = [
     "analysis": "方向相反 · consistently 要求每次都更快。原文指出有時反而更慢，已足以推翻這個說法。",
     "questionZh": "雙語者總能比單語者更快說出圖片名稱。",
     "passageZh": "C 段。例如，懂多種語言可能使人更慢說出圖片名稱，也可能更常出現話到嘴邊卻想不起來的情況。",
-    "pairs": "name images ↔ name pictures；faster ≠ more slowly（方向相反）",
+    "pairs": "name images ＝ name pictures；faster ≠ more slowly（方向相反）",
     "kind": "判斷題",
     "answer": "NO",
     "number": "Q34",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "時間與方向"
   },
   {
     "id": 19,
@@ -2187,7 +2376,8 @@ const paraphraseData = [
     "kind": "判斷題",
     "answer": "NOT GIVEN",
     "number": "Q36",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "比較維度"
   },
   {
     "id": 20,
@@ -2203,11 +2393,12 @@ const paraphraseData = [
     "analysis": "限定條件 · benefits 在多段出現。七個月大的嬰兒才對應「學會說話前」這個限制。",
     "questionZh": "用例子說明雙語成長環境在學會說話前已有益處。",
     "passageZh": "益處很早便出現。研究者教七個月大的嬰兒，只有雙語環境中的嬰兒成功學會新規則。",
-    "pairs": "before we learn to speak ↔ seven-month-old babies；benefits ↔ successfully learn the new rule",
+    "pairs": "before we learn to speak → seven-month-old babies；benefits ≈ successfully learn the new rule",
     "kind": "段落信息配對",
     "answer": "G",
     "number": "Q38",
-    "rule": "選段落 A–G · 找出支持題幹的詞組"
+    "rule": "選段落 A–G · 找出支持題幹的詞組",
+    "trap": "範圍與限定"
   },
   {
     "id": 21,
@@ -2223,11 +2414,12 @@ const paraphraseData = [
     "analysis": "題序誤判 · 段落信息配對可以往回找。聲音依次傳來正是題目要求的辨認過程。",
     "questionZh": "描述人們辨認聽到的單詞的過程。",
     "passageZh": "人聽到一個詞時，聲音依次傳來，整個詞要逐步才能聽全。",
-    "pairs": "process ↔ sounds arrive in sequential order；hear a word ↔ sounds arrive",
+    "pairs": "process ≈ sounds arrive in sequential order；hear a word ≈ sounds arrive",
     "kind": "段落信息配對",
     "answer": "B",
     "number": "Q39",
-    "rule": "選段落 A–G · 找出支持題幹的詞組"
+    "rule": "選段落 A–G · 找出支持題幹的詞組",
+    "trap": "題型規則與題序"
   },
   {
     "id": 22,
@@ -2243,11 +2435,12 @@ const paraphraseData = [
     "analysis": "例子與主旨 · 必須找雙語造成的困難。段落談及疾病本身，不能證明雙語有害。",
     "questionZh": "提到使用兩種語言帶來的一些負面後果。",
     "passageZh": "持續處理兩種語言的競爭可能造成困難，例如更慢說出圖片名稱，更常出現話到嘴邊卻想不起來的情況。",
-    "pairs": "negative consequences ↔ result in difficulties；例子 ↔ more slowly / tip-of-the-tongue states",
+    "pairs": "negative consequences ≈ result in difficulties；例子 → more slowly / tip-of-the-tongue states",
     "kind": "段落信息配對",
     "answer": "C",
     "number": "Q40",
-    "rule": "選段落 A–G · 找出支持題幹的詞組"
+    "rule": "選段落 A–G · 找出支持題幹的詞組",
+    "trap": "主旨與例證"
   },
   {
     "id": 23,
@@ -2261,7 +2454,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "negative consequences ↔ result in difficulties / cognitive drawbacks （消极后果/负面影响）",
+    "pairs": "negative consequences ≈ result in difficulties / cognitive drawbacks （消极后果/负面影响）",
     "number": ""
   },
   {
@@ -2276,7 +2469,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "同樣燃料行駛更遠是效率的比喻。症狀延後不代表患者減少。",
-    "pairs": "go farther on the same amount of fuel → greater efficiency（效率更高）；delay initial symptoms ↔ symptoms appear later（症狀較晚出現）",
+    "pairs": "go farther on the same amount of fuel → greater efficiency（效率更高）；delay initial symptoms ≈ symptoms appear later（症狀較晚出現）",
     "number": ""
   },
   {
@@ -2308,11 +2501,12 @@ const paraphraseData = [
     "analysis": "缺少比較 · 20 厘米是這種樹的厚度上限。判斷最高級還需要其他樹種的比較資料。",
     "questionZh": "在所有現存樹種中，軟木橡樹的樹皮最厚。",
     "passageZh": "這種樹皮很特別，厚度可達 20 厘米。",
-    "pairs": "bark ↔ 樹皮；up to 20 cm → 自身厚度上限；thickest of any living tree → 跨樹種排名",
+    "pairs": "bark ≈ 樹皮；up to 20 cm → 自身厚度上限；thickest of any living tree → 跨樹種排名",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
     "number": "Q1",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "比較維度"
   },
   {
     "id": 27,
@@ -2328,11 +2522,12 @@ const paraphraseData = [
     "analysis": "絕對詞 · only 需要排除其他方式。原文先排除機械方法，再說明由熟練工人操作。",
     "questionZh": "剝下軟木橡樹樹皮的唯一方法是靠人手。",
     "passageZh": "從未有人發明機械剝皮的方法，因此這項工作由技術純熟的工人團隊完成。",
-    "pairs": "remove the bark ↔ strip bark；only … by hand ↔ no mechanical means + skilled workers",
+    "pairs": "remove the bark ＝ strip bark；only … by hand → no mechanical means + skilled workers",
     "kind": "判斷題",
     "answer": "TRUE",
     "number": "Q5",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "範圍與限定"
   },
   {
     "id": 28,
@@ -2348,11 +2543,12 @@ const paraphraseData = [
     "analysis": "修飾關係 · 先看 affect 的受詞。瓶中產品的味道會受到影響，轉用瓶蓋的速度只描述趨勢。",
     "questionZh": "鋁製螺旋蓋的優點 · 不影響瓶中內容物的 ____。",
     "passageZh": "濃度高時，它會破壞瓶內產品的味道。因此人們逐漸而持續地轉用鋁製螺旋蓋。",
-    "pairs": "bottle’s contents ↔ product contained in the bottle；affect ↔ spoil（負面影響）",
+    "pairs": "bottle’s contents ⇄ product contained in the bottle；affect ≈ spoil（負面影響）",
     "kind": "筆記填空",
     "answer": "taste",
     "number": "Q6",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主被動與修飾"
   },
   {
     "id": 29,
@@ -2368,11 +2564,12 @@ const paraphraseData = [
     "analysis": "代詞指代 · 把 that 還原為 image，才看得出兩者比較的是形象。",
     "questionZh": "軟木瓶塞的優點 · 符合優質產品的 ____。",
     "passageZh": "它的傳統形象與這類高品質商品的形象更吻合。",
-    "pairs": "suit ↔ be in keeping with；quality products ↔ high-quality goods；that ↔ image",
+    "pairs": "suit ＝ be in keeping with；quality products ＝ high-quality goods；that ≈ image",
     "kind": "筆記填空",
     "answer": "image",
     "number": "Q9",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主被動與修飾"
   },
   {
     "id": 30,
@@ -2386,7 +2583,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "",
-    "pairs": "thermal and acoustic insulation ↔ poor conductor of heat and sound （隔热与隔音材料）",
+    "pairs": "thermal and acoustic insulation ≈ poor conductor of heat and sound （隔热与隔音材料）",
     "number": ""
   },
   {
@@ -2418,11 +2615,12 @@ const paraphraseData = [
     "analysis": "動作對象 · 空格要求可收藏並轉售的物品。表達交易動作的詞無法充當這裡的收藏品。",
     "questionZh": "作者以收藏 ____ 為例，說明有人為賺錢而收藏。",
     "passageZh": "尋找古董，再轉賣獲利。",
-    "pairs": "make money ↔ sell at a profit；collecting … ↔ look for antiques",
+    "pairs": "make money ＝ sell at a profit；collecting … ≈ look for antiques",
     "kind": "句子填空",
     "answer": "antiques",
     "number": "Q14",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "主體與對象"
   },
   {
     "id": 33,
@@ -2438,11 +2636,12 @@ const paraphraseData = [
     "analysis": "擅自改詞 · because 後的各國知識限定了價值的種類。原文已有形容詞 educational。",
     "questionZh": "集郵可能具有 ____ 意義，因為它提供不同國家的知識。",
     "passageZh": "收藏的另一種動機，也可能是結果，是它的教育價值。集郵讓人得以了解其他國家。",
-    "pairs": "provides facts about ↔ opens a window to；may be educational ↔ educational value",
+    "pairs": "provides facts about ≈ opens a window to；may be educational ≈ educational value",
     "kind": "句子填空",
     "answer": "educational",
     "number": "Q20",
-    "rule": "ONE WORD ONLY · 從原文填 1 詞"
+    "rule": "ONE WORD ONLY · 從原文填 1 詞",
+    "trap": "題型規則與題序"
   },
   {
     "id": 34,
@@ -2458,11 +2657,12 @@ const paraphraseData = [
     "analysis": "隱含受眾 · show 和 convey 本身就暗含受眾。題幹用 may 保留可能性。",
     "questionZh": "收藏罕見物品的人，可能希望別人也認為自己很特別。",
     "passageZh": "展示收藏者的個性，傳達他們認為自己也一定很有趣的想法。",
-    "pairs": "unusual ↔ individualism / interesting；want others to think ↔ show / convey",
+    "pairs": "unusual ≈ individualism / interesting；want others to think ≈ show / convey",
     "kind": "判斷題",
     "answer": "TRUE",
     "number": "Q25",
-    "rule": "TRUE / FALSE / NOT GIVEN"
+    "rule": "TRUE / FALSE / NOT GIVEN",
+    "trap": "無依據推論"
   },
   {
     "id": 35,
@@ -2508,12 +2708,13 @@ const paraphraseData = [
     "analysis": "段落主旨 · 課名中的 principles 指成文規則，principled 指道德操守。整段在辨析兩種含義。",
     "questionZh": "為 C 段選出標題。",
     "passageZh": "作者從「市場營銷原理」的課名得到啟發。一門學科可以有明文規則，卻未必合乎倫理。",
-    "pairs": "principles ↔ codified rules；principled ↔ ethical；two meanings ↔ 兩次 in the sense of",
+    "pairs": "principles ≈ codified rules；principled ≈ ethical；two meanings ≈ 兩次 in the sense of",
     "kind": "段落標題配對",
     "answer": "ii · A course title with two meanings（課名的兩層含義）",
     "number": "Q29",
     "rule": "從 i–viii 選一個標題",
-    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students"
+    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students",
+    "trap": "主旨與例證"
   },
   {
     "id": 38,
@@ -2529,12 +2730,13 @@ const paraphraseData = [
     "analysis": "段落主旨 · 三組例子都說明相同手段用於不同目的時，行為會得到不同名稱。",
     "questionZh": "為 F 段選出標題。",
     "passageZh": "同樣的知識可以用於較不高尚的目的。作者舉消防與縱火、營銷與欺詐、行醫與投毒等不同稱呼作對照。",
-    "pairs": "different names ↔ a separate word；different outcomes ↔ a much less noble end",
+    "pairs": "different names ≈ a separate word；different outcomes ≈ a much less noble end",
     "kind": "段落標題配對",
     "answer": "vii · Different names for different outcomes（結果不同，名稱不同）",
     "number": "Q32",
     "rule": "從 i–viii 選一個標題",
-    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students"
+    "choices": "i. Demanding courses\nii. Two readings of a course name\niii. Two equally important questions\niv. An unexpected use of theory\nv. Earnings from education\nvi. An unusual course name\nvii. Distinct labels for distinct results\nviii. Attracting unintended students",
+    "trap": "主旨與例證"
   },
   {
     "id": 39,
@@ -2550,11 +2752,12 @@ const paraphraseData = [
     "analysis": "無依據推論 · 職業課程的種類很多，仍無法判斷其他課程是否難以招生。",
     "questionZh": "很難吸引學生選修不以就業為重點的課程。",
     "passageZh": "學生可以為度假村管理、工程、室內設計、會計、音樂、執法等各種職業做準備。",
-    "pairs": "focus on a career ↔ prepare for a career；difficult to attract → 缺少招生證據",
+    "pairs": "focus on a career ≈ prepare for a career；difficult to attract → 缺少招生證據",
     "kind": "判斷題",
     "answer": "NOT GIVEN",
     "number": "Q37",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "無依據推論"
   },
   {
     "id": 40,
@@ -2570,11 +2773,12 @@ const paraphraseData = [
     "analysis": "反問語氣 · 留意反問中的 also。課程預定面向誰，和還有哪些人能從中受益，是兩個問題。",
     "questionZh": "「縱火牟利」課程對打算縱火的人也有用。",
     "passageZh": "這門課本來面向未來的縱火調查員。作者反問，這難道不也正適合有意縱火的人報名嗎？",
-    "pairs": "people intending to set fire ↔ prospective arsonists；useful ↔ perfect course",
+    "pairs": "people intending to set fire ⇄ prospective arsonists；useful ≈ perfect course",
     "kind": "判斷題",
     "answer": "YES",
     "number": "Q38",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "觀點與方法"
   },
   {
     "id": 41,
@@ -2594,7 +2798,8 @@ const paraphraseData = [
     "kind": "判斷題",
     "answer": "NO",
     "number": "Q39",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "觀點與方法"
   },
   {
     "id": 42,
@@ -2610,11 +2815,12 @@ const paraphraseData = [
     "analysis": "程度偷換 · 題目還要求回答足夠詳細。generalize 表示只作概括。",
     "questionZh": "作者的消防科學學生詳細界定了學習目的。",
     "passageZh": "被問到該領域的最終目的時，學生最後概括為「社會的安全與福祉」，作者認為這個方向合理。",
-    "pairs": "purpose ↔ end；detailed definition ≠ generalize（詳略相反）",
+    "pairs": "purpose ≈ end；detailed definition ≠ generalize（詳略相反）",
     "kind": "判斷題",
     "answer": "NO",
     "number": "Q40",
-    "rule": "YES / NO / NOT GIVEN"
+    "rule": "YES / NO / NOT GIVEN",
+    "trap": "程度與評價"
   },
   {
     "id": 43,
@@ -2643,7 +2849,7 @@ const paraphraseData = [
     "question": "",
     "passage": "",
     "analysis": "專業技能被濫用只是雙面性的其中一面。",
-    "pairs": "double-edged sword ↔ having both benefits and risks（有利也有弊）；illegal behavior aided by higher education → 濫用所學的例子",
+    "pairs": "double-edged sword ≈ having both benefits and risks（有利也有弊）；illegal behavior aided by higher education → 濫用所學的例子",
     "number": ""
   }
 ];
@@ -2737,8 +2943,8 @@ ${escape(item.choices)}</div>` : '';
   const pairs = item.pairs.split('；').map(pair => `<div>${escape(pair)}</div>`).join('');
   const rewrite = `<section class="review-block review-blue card-analysis"><h3>同義詞改寫</h3>${pairs}</section>`;
   const answer = quick || !item.answer ? '' : block('答案',item.answer,'','review-answer');
-  const trap = block('考官陷阱',item.analysis,'','review-amber card-analysis');
-  const prompt = ai && isTest ? block('同義詞改寫',item.pairs.split(/[↔→≠；]/)[0],'','review-prompt') : '';
+  const trap = block('考官陷阱',(item.trap?item.trap+" · ":"")+item.analysis,'','review-amber card-analysis');
+  const prompt = ai && isTest ? block('同義詞改寫',item.pairs.split(/[↔→≠；≈＝⇄]/)[0],'','review-prompt') : '';
   const label = ai ? 'AI 滿分兜底' : item.passage_code;
   const hint = isTest ? `<div id="hint-${item.id}" class="reveal-hint">${isOpen ? '點擊收起' : '點擊揭曉'}</div>` : '';
   return `<div class="card review-card" onclick="toggleCard(${item.id})">
@@ -2749,7 +2955,7 @@ ${escape(item.choices)}</div>` : '';
     ${!quick && item.rule ? `<div class="review-rule">${escape(item.rule)}</div>` : ''}
     ${question}${options}${prompt}${evidence}
     <div id="ans-${item.id}" class="card-answer-zone ${isOpen ? 'revealed' : 'hidden-answer'}">
-      ${answer}${rewrite}${trap}
+      ${answer}${rewrite}${trap}${coach.buttons(item)}
     </div>${hint}
   </div>`;
 }
@@ -3167,6 +3373,7 @@ document.addEventListener('mousedown', function(e) {
   }
 });
 
+coach.boot();
 </script>
 </body>
 </html>
