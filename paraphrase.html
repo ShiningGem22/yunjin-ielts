@@ -390,6 +390,7 @@
 <div id="cslots"></div>
 <div id="cplan"></div>
 <div class="ctop"><span id="cmsg" role="status"></span><button id="cgo" onclick="coach.start()">開始 5 分鐘</button></div>
+<div id="cbonus" hidden><div class="ctop"><span id="btime"></span><button id="cplus" onclick="coach.more()">再練 5 分鐘</button></div><small>選做 · 先完成今天的新真題。加練單獨計時，不抵早晚打卡。</small></div>
 <div class="cbar">自動跨篇安排 · 下列工具只供加練或查詢</div>
 <div id="ctools" class="ctools">
 <button onclick="coach.deck('recent')">單篇加練<small id="cchosen"></small></button>
@@ -462,7 +463,7 @@ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(
 const clean=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const msg=t=>$('cnotify').textContent=t
 const combined=()=>typeof vocabData!=='undefined',type=()=>combined()&&currentMainView==='vocab'?0:1
-let db={days:{},cards:{},quiz:{},turns:{}},device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
+let db={days:{},cards:{},quiz:{},turns:{},practice:{}},extra=false,device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
 function merge(x){
  if(!x||!x.days||!x.cards)throw Error()
  for(const [d,m] of Object.entries(x.days)){
@@ -470,6 +471,13 @@ function merge(x){
  for(const [id,a] of Object.entries(m)){
  if(!/^d[a-z0-9]{1,18}$/.test(id)||!Array.isArray(a)||a.length!==4||a.some(n=>!Number.isInteger(n)||n<0||n>300))continue
  const o=db.days[d]??={};o[id]=a.map((n,i)=>Math.max(n,o[id]?.[i]||0))
+ }}
+ for(const [d,m] of Object.entries(x.practice||{})){
+ if(!/^20\d\d-\d\d-\d\d$/.test(d)||d>day())continue
+ if(!m)continue
+ for(const [id,a] of Object.entries(m)){
+ if(!m||!/^d[a-z0-9]{1,18}$/.test(id)||!Array.isArray(a)||a.length!==6||a.some(n=>!Number.isInteger(n)||n<0||n>86400))continue
+ const o=db.practice[d]??={};o[id]=a.map((n,i)=>Math.max(n,o[id]?.[i]||0))
  }}
  for(const [k,n] of Object.entries(x.turns||{})){
  if(/^[01]:C\d+-T\d+-[PS]\d+$/.test(k)&&Number.isSafeInteger(n)&&n>0&&n<=Date.now()+86400000)db.turns[k]=Math.max(n,db.turns[k]||0)
@@ -490,6 +498,21 @@ const sum=a=>a.reduce((n,x)=>n+x,0)
 function preferred(t){let a=totals(),evening=new Date(Date.now()+28800000).getUTCHours()>=18
  if(evening&&a[t+2]<300)return t+2
  return a[t]<300?t:a[t+2]<300?t+2:t}
+function count(d,i){return Object.values(db.practice[d]||{}).reduce((n,a)=>n+a[i],0)}
+function counters(){return (db.practice[date]??={})[device]??=[0,0,0,0,0,0]}
+function retention(t){
+ let n=0,y=0
+ for(let j=0;j<7;j++){let d=day(Date.now()-86400000*j);n+=count(d,2+t*2);y+=count(d,3+t*2)}
+ const pending=Object.entries(db.cards).filter(([k,c])=>k.startsWith(t?'p:':'v:')&&day(c.due)<=date).length
+ return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+'，待複習 '+pending
+}
+function more(){
+ tick()
+ let t=type(),a=totals()
+ if(run||Math.max(a[t],a[t+2])<300)return
+ if(window.confirm&&!window.confirm('今天安排的新真題已完成嗎？'+(count(date,0)+count(date,1)>=600?'今天已加練至少 10 分鐘，建議收工。':'')+'按確定加練，取消就停在這裡。'))return
+ active=last=Date.now();run=extra=true;note='';deck('today',true);paint()
+}
 function paint(){
  let a=totals(),t=slot%2,n=a[t]+a[t+2]
  $('cname').textContent='今日'+subject(t)
@@ -501,11 +524,18 @@ function paint(){
  $('cmsg').textContent=n===600?'本科今日已完成 ✓':note||labels[slot]+' 還差 '+fmt(300-a[slot])
  if(view==='stats'&&$('ctoday'))$('ctoday').textContent=row(date,t)
  $('cfloat').hidden=!run&&!note
- $('cfloat').textContent=run?labels[slot]+' '+fmt(300-a[slot]):note
+ let b=count(date,t),remaining=fmt(300-b%300)
+ $('cbonus').hidden=Math.max(a[t],a[t+2])<300||(run&&!extra)
+ $('cplus').hidden=extra
+ $('cplus').textContent=b%300?'繼續加練 '+remaining:'再練 5 分鐘'
+ $('btime').textContent='今日加練 '+fmt(b)+(extra?' · 本輪剩 '+remaining:'')
+ if(extra){$('cmsg').textContent=subject(t)+'加練中';$('cplan').textContent='優先重測到期卡，再抽舊篇。先回想，再揭曉並自評。'}
+ else if(note.startsWith('加練完成'))$('cmsg').textContent=note
+ $('cfloat').textContent=extra?subject(t)+'加練 '+remaining:run?labels[slot]+' '+fmt(300-a[slot]):note
  $('cgo').textContent=run?'暫停':a[slot]===300?'已達標':a[slot]?'繼續計時':(['deck','quiz'].includes(view)?'開始計時':'開始 5 分鐘')
  $('cgo').disabled=!run&&a[slot]===300
 }
-function stop(t=''){run=false;note=t;write();paint()}
+function stop(t=''){extra=run=false;note=t;write();paint()}
 function tick(){
  let now=Date.now()
  if(day()!==date){date=day();manual=false;slot=preferred(type());hide();stop('新的一天，請重新開始');return}
@@ -513,6 +543,13 @@ function tick(){
  if(document.hidden||now-last>5000||now-active>90000){stop('已暫停，回來後按繼續');return}
  let secs=Math.floor((now-last)/1000);if(secs<1)return
  last+=secs*1000
+ if(extra){
+ let t=slot%2,left=300-count(date,t)%300
+ counters()[t]+=Math.min(left,secs);write()
+ if(secs>=left){view='finished';stop('加練完成 ✓ 可以收工了')}
+ else paint()
+ return
+ }
  let a=(db.days[date]??={})[device]??=[0,0,0,0]
  a[slot]=Math.min(300,a[slot]+secs);write()
  if(totals()[slot]===300){manual=false;let done=labels[slot];stop(done+' 完成 ✓');slot=preferred(type());if(view==='deck'||view==='quiz')view='finished';paint();return}
@@ -525,7 +562,7 @@ function pick(i){tick();stop()
  if(!combined()&&i%2===0){location.href=location.protocol==='file:'?'01-生词极速检索中心.html#vocab':'./#vocab';return}
  if(combined())switchMainView(i%2?'paraphrase':'vocab')
  slot=i;manual=true;hide();paint()}
-function report(){let a=totals();return '雅思打卡 '+date+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(date)}
+function report(){let a=totals();return '雅思打卡 '+date+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(date)+'｜另加練 生詞 '+fmt(count(date,0))+'、改寫 '+fmt(count(date,1))+'｜'+retention(0)+'｜'+retention(1)}
 async function copy(){tick();const t=report();try{await navigator.clipboard.writeText(t);msg('已複製，貼回對話即可。')}catch{msg(t)}}
 function save(){tick();write();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,report:report(),...db})],{type:'application/json'}));a.download='雅思進度-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function load(input){try{if(!input.files[0]||input.files[0].size>5000000)throw Error()
@@ -538,6 +575,7 @@ function buttons(x,mini=false){
 function rate(b,k,g,mini){
  let c=db.cards[k],level=g===2?Math.min(4,c?.g===2?c.level+(day(c.time)===day()?0:1):0):0
  let now=Date.now(),days=g===0?1:g===1?2:[7,14,30,60,90][level]
+ if(c&&day(c.due)<=date){let i=k.startsWith('p:')?4:2,a=counters();a[i]++;if(g===2)a[i+1]++}
  if(mini&&queue[0]?.fromCode)db.turns[type()+':'+queue[0].fromCode]=now
  db.cards[k]=g===2&&c&&c.g===2&&day(c.due)>date?{...c,time:now}:{time:now,due:now+days*86400000,g,level};write()
  if(mini){queue.shift();show();return}
@@ -617,7 +655,8 @@ function deck(which='today',skip=false){
  if(mode==='recent'){take(priority(pool.filter(x=>recent(x)&&(!c(x)||day(c(x).time)!==date))),n,chosen);take(priority(pool.filter(recent)),n-queue.length,chosen)}
  else if(mode==='random'){take(mixed,n,'跨篇抽查')}
  else{
- if(slot<2){take(due,t?3:6,'到期重測');take(fresh,t?1:2,chosen)}
+ if(extra){take(due,n,'到期重測');take(past,n-queue.length,'舊篇抽查')}
+ else if(slot<2){take(due,t?3:6,'到期重測');take(fresh,t?1:2,chosen)}
  else{take(fresh,t?3:6,chosen);take(due,t?1:2,'到期重測')}
  take(past,t?1:2,'舊篇抽查');take(due,n-queue.length,'到期重測');take(fresh,n-queue.length,chosen)
  take(priority(pool.filter(x=>!c(x))),n-queue.length,'未測過')
@@ -716,12 +755,12 @@ function grade(ok){
 }
 function row(d,t){
  let a=totals(d),n=a[t]+a[t+2]
- return d.slice(5)+'　'+fmt(n)+'　'+(n===600?'✓ 已完成':n?'進行中':'未計時')+'　早 '+fmt(a[t])+' · 晚 '+fmt(a[t+2])
+ return d.slice(5)+'　'+fmt(n)+'　'+(n===600?'✓ 已完成':n?'進行中':'未計時')+'　早 '+fmt(a[t])+' · 晚 '+fmt(a[t+2])+(count(d,t)?' · 加練 '+fmt(count(d,t)):'')
 }
 function stats(){
  view='stats'
  let t=type(),days=Array.from({length:7},(_,i)=>day(Date.now()-86400000*i)).map((d,i)=>i?row(d,t):'<span id="ctoday">'+row(d,t)+'</span>')
- panel('<b>'+subject(t)+' · 七日紀錄</b><div class="cb">'+days.join('\n')+'</div>每日 10 分鐘 · 上海時間。未計時表示沒有本科計時紀錄。'+(t?'<div class="cb">新題自評<br>'+(Array.from({length:7},(_,i)=>day(Date.now()-86400000*i)).filter(d=>summaryQ(d)).map(d=>d.slice(5)+summaryQ(d)).join('<br>')||'尚未記錄')+'</div>':''))
+ panel('<b>'+subject(t)+' · 七日紀錄</b><div class="cb">'+days.join('\n')+'</div>每日 10 分鐘 · 上海時間。未計時表示沒有本科計時紀錄。<div class="cb">'+retention(t)+'</div>'+(t?'<div class="cb">新題自評<br>'+(Array.from({length:7},(_,i)=>day(Date.now()-86400000*i)).filter(d=>summaryQ(d)).map(d=>d.slice(5)+summaryQ(d)).join('<br>')||'尚未記錄')+'</div>':''))
 }
 function weak(){
  view='weak'
@@ -743,7 +782,7 @@ function boot(){
  window.addEventListener('storage',e=>{if(e.key===key){read();if(view==="stats")stats();if(view==='weak')weak();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
  setInterval(tick,1000);paint()
 }
-return {weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
+return {more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
 })();
 
 
