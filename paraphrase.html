@@ -455,6 +455,24 @@
 </div>
 
 <script>
+function mobilePage(grid,items,render){
+ let offset=0;
+ grid.innerHTML='';
+ function next(){
+  const batch=items.slice(offset,offset+12);
+  grid.insertAdjacentHTML('beforeend',render(batch));
+  offset+=batch.length;
+  if(offset>=items.length)return;
+  const more=document.createElement('button');
+  more.type='button';more.className='quick-chip';
+  more.style.cssText='grid-column:1/-1;width:100%;padding:14px;margin:12px 0;border:1px solid #709aca;border-radius:12px;color:var(--accent);background:var(--bg-card);cursor:pointer';
+  more.textContent='再顯示 '+Math.min(12,items.length-offset)+' 張（已顯示 '+offset+' / '+items.length+'）';
+  more.onclick=()=>{more.remove();next()};
+  grid.appendChild(more);
+ }
+ next();
+}
+
 const reviewDates = [{"C11-T1-P1":"","C11-T1-P2":"","C11-T1-P3":"","C11-T1-S1":"","C11-T1-S2":"","C11-T1-S4":"","C11-T2-S1":"","C11-T2-S2":"","C11-T2-S3":"","C11-T2-S4":"","C11-T3-P1":"","C11-T3-P2":"","C11-T3-P3":"","C11-T3-S1":"","C11-T3-S2":"","C11-T3-S3":"","C11-T3-S4":"","C11-T4-P1":"","C11-T4-P2":"","C11-T4-P3":"","C11-T4-S1":"","C11-T4-S2":"","C11-T4-S3":"","C11-T4-S4":"","C12-T1-P1":"","C12-T1-P2":"","C12-T1-P3":"","C12-T1-S1":"","C12-T1-S2":"","C12-T1-S3":"","C12-T1-S4":"","C12-T2-P1":"","C12-T2-P2":"","C12-T2-P3":"","C12-T2-S1":"","C12-T2-S2":"","C12-T2-S3":"","C12-T2-S4":"","C12-T3-P1":"2026-12-09","C12-T3-P2":"2026-12-10","C12-T3-P3":"2026-12-11","C12-T4-P1":"2026-12-14","C12-T4-P2":"2026-12-17","C12-T4-P3":"2026-12-17"},{"C12-T1-P1":"","C12-T1-P2":"","C12-T1-P3":"","C12-T2-P1":"","C12-T2-P2":"","C12-T2-P3":"","C12-T3-P1":"","C12-T3-P2":"","C12-T3-P3":"","C12-T4-P1":"2026-12-14","C12-T4-P2":"2026-12-17","C12-T4-P3":"2026-12-17"}];
 const coach=(()=>{
 const $=id=>document.getElementById(id),key='yunjin-ielts-study-v3',labels=['早 · 生詞','早 · 改寫','晚 · 生詞','晚 · 改寫'],grades=['不認識','模糊','掌握']
@@ -3747,7 +3765,7 @@ function renderCards() {
     return;
   }
 
-  cardsGrid.innerHTML = filtered.map(reviewCard).join('');
+  mobilePage(cardsGrid,filtered,batch=>batch.map(reviewCard).join(''));
 
 }
 
