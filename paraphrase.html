@@ -390,27 +390,28 @@
 <div id="cslots"></div>
 <div id="cplan"></div>
 <div class="ctop"><span id="cmsg" role="status"></span><button id="cgo" onclick="coach.start()">開始 5 分鐘</button></div>
-<div class="cbar">選用工具 · 不用逐項完成</div>
+<div class="cbar">自動跨篇安排 · 下列工具只供加練或查詢</div>
 <div id="ctools" class="ctools">
-<button onclick="coach.deck('recent')">本篇複習<small id="cchosen"></small></button>
+<button onclick="coach.deck('recent')">單篇加練<small id="cchosen"></small></button>
 <button onclick="coach.deck('random')">跨篇抽查<small>打散卷號</small></button>
 <button id="cquiz" onclick="coach.quiz()">新題驗證<small>換新題試一試</small></button>
 <button onclick="coach.stats()">七日紀錄<small>查本科時間</small></button>
 <button onclick="coach.weak()">我的弱點<small>看重測清單</small></button>
 </div>
 <div id="cstudy" hidden></div>
-<div class="ctop"><label>目前篇章 <select id="cpick" onchange="coach.source(this.value)"></select></label><button onclick="coach.deck()">回今日推薦</button></div>
+<div class="ctop"><label>單篇加練 <select id="cpick" onchange="coach.source(this.value)"></select></label><button onclick="coach.deck()">回今日推薦</button></div>
 <details><summary>每天 5 分鐘怎麼用？</summary>
 <b>早上</b>　直接按開始。先測上次標記的到期卡。生詞先說原文義與搭配，改寫先定位證據、說出答案和陷阱。<br>
-<b>晚上</b>　換篇時先選好卷號，按開始。優先看本篇未測的卡，再穿插舊篇。到點就停，不追清空。<br>
+<b>晚上</b>　直接按開始。近期已入庫的篇章會輪流出現，沒輪到的下次優先。到點就停，不追清空。<br>
 <b>揭曉後</b>　不認識、模糊、掌握分別隔 1、2、7 天再測。只記得答案卻說不出依據，選模糊。<br>
-<b>選用工具</b>　本篇複習只看選定卷號。跨篇抽查避開今天已評的卡。改寫頁的新題驗證會記錄你自報的對錯，隔天優先換題重測錯誤考點。七日紀錄看本科時間，我的弱點列待加強的卡和錯題。<br>
+<b>選用工具</b>　單篇加練只看指定卷號，不影響自動安排。跨篇抽查避開今天已評的卡。改寫頁的新題驗證會記錄你自報的對錯，隔天優先換題重測錯誤考點。七日紀錄看本科時間，我的弱點列待加強的卡和錯題。<br>
 先開計時，再選工具。未計時也能練習及記錄對錯。按「回今日推薦」隨時可重新抽一輪。</details>
 <details><summary>進度同步、符號與計時說明</summary>
 ＝ 直接同義　≈ 語境近義　→ 推論或解釋　⇄ 結構轉換　≠ 辨析<br>早晚各一輪，每項 5 分鐘，可在當天補做。點格子選一項，按開始。切到背景或 90 秒無操作會暫停，上海時間零點換日。同時只用一部裝置計時。<br>
 紀錄只保存在本瀏覽器。更換裝置前匯出到 iCloud Drive，再在另一端匯入合併。重複匯入同一份檔案不會重複計時。複製打卡後貼回對話供核對。
 <div class="cactions"><button onclick="coach.save()">匯出進度</button><button onclick="document.getElementById('cread').click()">匯入合併</button><input hidden id="cread" type="file" accept=".json,application/json" onchange="coach.load(this)"></div>
 </details><div id="cnotify" role="status"></div></section>
+
 
 
 
@@ -453,6 +454,7 @@
 </div>
 
 <script>
+const reviewDates = [{"C11-T1-P1":"","C11-T1-P2":"","C11-T1-P3":"","C11-T1-S1":"","C11-T1-S2":"","C11-T1-S4":"","C11-T2-S1":"","C11-T2-S2":"","C11-T2-S3":"","C11-T2-S4":"","C11-T3-P1":"","C11-T3-P2":"","C11-T3-P3":"","C11-T3-S1":"","C11-T3-S2":"","C11-T3-S3":"","C11-T3-S4":"","C11-T4-P1":"","C11-T4-P2":"","C11-T4-P3":"","C11-T4-S1":"","C11-T4-S2":"","C11-T4-S3":"","C11-T4-S4":"","C12-T1-P1":"","C12-T1-P2":"","C12-T1-P3":"","C12-T1-S1":"","C12-T1-S2":"","C12-T1-S3":"","C12-T1-S4":"","C12-T2-P1":"","C12-T2-P2":"","C12-T2-P3":"","C12-T2-S1":"","C12-T2-S2":"","C12-T2-S3":"","C12-T2-S4":"","C12-T3-P1":"2026-12-09","C12-T3-P2":"2026-12-10","C12-T3-P3":"2026-12-11","C12-T4-P1":"2026-12-14","C12-T4-P2":"2026-12-17"},{"C12-T1-P1":"","C12-T1-P2":"","C12-T1-P3":"","C12-T2-P1":"","C12-T2-P2":"","C12-T2-P3":"","C12-T3-P1":"","C12-T3-P2":"","C12-T3-P3":"","C12-T4-P1":"2026-12-14","C12-T4-P2":"2026-12-17"}];
 const coach=(()=>{
 const $=id=>document.getElementById(id),key='yunjin-ielts-study-v3',labels=['早 · 生詞','早 · 改寫','晚 · 生詞','晚 · 改寫'],grades=['不認識','模糊','掌握']
 const day=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10)
@@ -460,7 +462,7 @@ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(
 const clean=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const msg=t=>$('cnotify').textContent=t
 const combined=()=>typeof vocabData!=='undefined',type=()=>combined()&&currentMainView==='vocab'?0:1
-let db={days:{},cards:{},quiz:{}},device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
+let db={days:{},cards:{},quiz:{},turns:{}},device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
 function merge(x){
  if(!x||!x.days||!x.cards)throw Error()
  for(const [d,m] of Object.entries(x.days)){
@@ -469,6 +471,9 @@ function merge(x){
  if(!/^d[a-z0-9]{1,18}$/.test(id)||!Array.isArray(a)||a.length!==4||a.some(n=>!Number.isInteger(n)||n<0||n>300))continue
  const o=db.days[d]??={};o[id]=a.map((n,i)=>Math.max(n,o[id]?.[i]||0))
  }}
+ for(const [k,n] of Object.entries(x.turns||{})){
+ if(/^[01]:C\d+-T\d+-[PS]\d+$/.test(k)&&Number.isSafeInteger(n)&&n>0&&n<=Date.now()+86400000)db.turns[k]=Math.max(n,db.turns[k]||0)
+ }
  for(const [id,r] of Object.entries(x.quiz||{})){
  if(!/^d[a-z0-9-]{3,80}$/.test(id)||!r||!Number.isInteger(r.i)||r.i<0||r.i>=24||typeof r.ok!=='boolean'||!Number.isSafeInteger(r.time)||!Number.isSafeInteger(r.rev)||r.time<0||r.time>Date.now()+86400000)continue
  if(!db.quiz[id]||db.quiz[id].rev<r.rev)db.quiz[id]={i:r.i,ok:r.ok,time:r.time,rev:r.rev}
@@ -482,7 +487,9 @@ function write(){try{read();localStorage.setItem(key,JSON.stringify(db))}catch{m
 read()
 const totals=(d=date)=>labels.map((_,i)=>Math.min(300,Object.values(db.days[d]||{}).reduce((n,a)=>n+a[i],0)))
 const sum=a=>a.reduce((n,x)=>n+x,0)
-function preferred(t){let a=totals();return a[t]<300?t:a[t+2]<300?t+2:t}
+function preferred(t){let a=totals(),evening=new Date(Date.now()+28800000).getUTCHours()>=18
+ if(evening&&a[t+2]<300)return t+2
+ return a[t]<300?t:a[t+2]<300?t+2:t}
 function paint(){
  let a=totals(),t=slot%2,n=a[t]+a[t+2]
  $('cname').textContent='今日'+subject(t)
@@ -490,7 +497,7 @@ function paint(){
  labels.forEach((l,i)=>{let b=$('cs'+i);b.hidden=i%2!==t;b.className=i===slot?'sel':'';b.querySelector('b').textContent=(a[i]===300?'✓ ':'')+fmt(a[i]);b.querySelector('i').style.width=a[i]/3+'%'})
  $('cquiz').hidden=!t
  $('ctools').className=t?'ctools para':'ctools'
- $('cplan').textContent=(slot<2?'早上先測到期卡，再穿插本篇和舊篇。':'晚上先測選定篇章，再穿插到期卡和舊篇。')+(t?'先找證據、想答案，再揭曉陷阱。':'先回想篇中意思和一個搭配，再揭曉。')
+ $('cplan').textContent=(slot<2?'早上先測到期卡，再輪流抽近期篇章。':'晚上優先輪抽已入庫的新篇，再補到期卡和舊篇。')+(t?'先找證據、想答案，再揭曉陷阱。':'先回想篇中意思和一個搭配，再揭曉。')
  $('cmsg').textContent=n===600?'本科今日已完成 ✓':note||labels[slot]+' 還差 '+fmt(300-a[slot])
  if(view==='stats'&&$('ctoday'))$('ctoday').textContent=row(date,t)
  $('cfloat').hidden=!run&&!note
@@ -501,23 +508,23 @@ function paint(){
 function stop(t=''){run=false;note=t;write();paint()}
 function tick(){
  let now=Date.now()
- if(day()!==date){date=day();slot=preferred(type());hide();stop('新的一天，請重新開始');return}
+ if(day()!==date){date=day();manual=false;slot=preferred(type());hide();stop('新的一天，請重新開始');return}
  if(!run)return
  if(document.hidden||now-last>5000||now-active>90000){stop('已暫停，回來後按繼續');return}
  let secs=Math.floor((now-last)/1000);if(secs<1)return
  last+=secs*1000
  let a=(db.days[date]??={})[device]??=[0,0,0,0]
  a[slot]=Math.min(300,a[slot]+secs);write()
- if(totals()[slot]===300){let done=labels[slot];stop(done+' 完成 ✓');slot=preferred(type());if(view==='deck'||view==='quiz')view='finished';paint();return}
+ if(totals()[slot]===300){manual=false;let done=labels[slot];stop(done+' 完成 ✓');slot=preferred(type());if(view==='deck'||view==='quiz')view='finished';paint();return}
  paint()
 }
-function start(){let was=run;tick();if(was&&!run)return;if(run)return stop();if(totals()[slot]>=300)return
+function start(){if(!run&&!view&&!manual)slot=preferred(type());let was=run;tick();if(was&&!run)return;if(run)return stop();if(totals()[slot]>=300)return
  note='';active=last=Date.now();run=true;if(!view||['weak','stats','finished'].includes(view))deck();paint()}
-function change(t){if(!ready)return;if(slot%2!==t){stop();slot=preferred(t);hide();msg('');sourcesForPage();paint()}}
+function change(t){if(!ready)return;if(slot%2!==t){stop();manual=false;slot=preferred(t);hide();msg('');sourcesForPage();paint()}}
 function pick(i){tick();stop()
  if(!combined()&&i%2===0){location.href=location.protocol==='file:'?'01-生词极速检索中心.html#vocab':'./#vocab';return}
  if(combined())switchMainView(i%2?'paraphrase':'vocab')
- slot=i;hide();paint()}
+ slot=i;manual=true;hide();paint()}
 function report(){let a=totals();return '雅思打卡 '+date+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(date)}
 async function copy(){tick();const t=report();try{await navigator.clipboard.writeText(t);msg('已複製，貼回對話即可。')}catch{msg(t)}}
 function save(){tick();write();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,report:report(),...db})],{type:'application/json'}));a.download='雅思進度-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
@@ -531,6 +538,7 @@ function buttons(x,mini=false){
 function rate(b,k,g,mini){
  let c=db.cards[k],level=g===2?Math.min(4,c?.g===2?c.level+(day(c.time)===day()?0:1):0):0
  let now=Date.now(),days=g===0?1:g===1?2:[7,14,30,60,90][level]
+ if(mini&&queue[0]?.fromCode)db.turns[type()+':'+queue[0].fromCode]=now
  db.cards[k]=g===2&&c&&c.g===2&&day(c.due)>date?{...c,time:now}:{time:now,due:now+days*86400000,g,level};write()
  if(mini){queue.shift();show();return}
  if(view==='weak')weak();let el=b.parentNode;el.querySelectorAll('button').forEach((btn,i)=>btn.className=i===g?'sel':'');el.querySelector('small').textContent='下次 '+day(db.cards[k].due)
@@ -539,18 +547,18 @@ function order(pool){
  const score=x=>{let c=db.cards[keyOf(x)];return !c?'1'+(x.tags?.includes('expansion')?'1':'0'):day(c.due)<=date?'0'+c.g+day(c.due):'2'+day(c.due)}
  return pool.filter(x=>{let c=db.cards[keyOf(x)];return !c||day(c.due)<=date}).map(x=>[score(x),Math.random(),x]).sort((a,b)=>a[0].localeCompare(b[0])||a[1]-b[1]).map(r=>r[2])
 }
-let mode='today',chosen='C12-T4-P2',view=''
+let refill=true,manual=false,mode='today',chosen='C12-T4-P2',view=''
 const subject=t=>t?'同義改寫':'生詞'
 function sourcesForPage(){
  const codes=Array.from(new Set(type()?paraphraseData.map(x=>x.passage_code):vocabData.flatMap(x=>x.codes))).sort((a,b)=>b.localeCompare(a,'en',{numeric:true}))
- try{chosen=localStorage.getItem(key+'-part-'+type())||'C12-T4-P2'}catch{}
+ chosen=codes.slice().sort((a,b)=>(reviewDates[type()][b]||'').localeCompare(reviewDates[type()][a]||''))[0]
  if(!codes.includes(chosen))chosen=codes[0]
  $('cpick').innerHTML=codes.map(c=>'<option '+(c===chosen?'selected':'')+'>'+clean(c)+'</option>').join('')
  $('cchosen').textContent=chosen
 }
 function source(code){
  chosen=code
- try{localStorage.setItem(key+'-part-'+type(),code)}catch{}
+ 
  $('cchosen').textContent=chosen;deck('recent')
 }
 function hide(){view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
@@ -560,6 +568,38 @@ function shuffle(list){
  for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
  return out
 }
+function freshCards(pool,t){
+ const dates=reviewDates[t],buckets=new Map(),last=db.turns
+ for(const x of pool){
+  const eligible=(t?[x.passage_code]:x.codes).filter(k=>dates[k]&&dates[k]<=date)
+  if(!eligible.length||db.cards[keyOf(x)])continue
+  const code=eligible.sort((a,b)=>dates[b].localeCompare(dates[a]))[0]
+  if(!buckets.has(code))buckets.set(code,[])
+  buckets.get(code).push({...x,fromCode:code})
+ }
+ const codes=[...buckets.keys()]
+ const recent=day(Date.now()-6*86400000)
+ function compare(a,b){
+  const da=dates[a],dbb=dates[b]
+  const ta=last[t+':'+a]||0,tb=last[t+':'+b]||0
+  const rank=(d,touch)=>day(touch)===date?2:d>=recent?0:1
+  return rank(da,ta)-rank(dbb,tb)||ta-tb||dbb.localeCompare(da)||a.localeCompare(b)
+ }
+ codes.sort(compare)
+ for(const [k,items] of buckets){
+  const priority=x=>t?(x.tags.includes('expansion')?1:0):(x.addedByAI??x.source.includes('AI'))?1:0
+  buckets.set(k,shuffle(items).sort((a,b)=>priority(a)-priority(b)))
+ }
+ let list=[]
+ while(codes.length){
+  for(const code of [...codes]){
+   const items=buckets.get(code)
+   list.push(items.shift())
+   if(!items.length)codes.splice(codes.indexOf(code),1)
+  }
+ }
+ return list
+}
 function deck(which='today',skip=false){
  if(type()&&which==='today'&&!skip&&pending().some(r=>day(r.time)<date)){let r=pending().find(r=>day(r.time)<date);return quiz((r.i+12)%24,true)}
  mode=which;view='deck'
@@ -568,11 +608,11 @@ function deck(which='today',skip=false){
  const c=x=>db.cards[keyOf(x)]
  const priority=a=>shuffle(a).sort((x,y)=>Number(!!(x.tags?.includes('expansion')||x.addedByAI))-Number(!!(y.tags?.includes('expansion')||y.addedByAI)))
  const due=order(pool.filter(c))
- const fresh=priority(pool.filter(x=>recent(x)&&!c(x)))
- const past=shuffle(pool.filter(x=>!recent(x)&&(!c(x)||day(c(x).due)<=date)))
+ const fresh=freshCards(pool,t)
+ const past=shuffle(pool.filter(x=>!(t?[x.passage_code]:x.codes).some(k=>reviewDates[t][k]>=day(Date.now()-6*86400000))&&(!c(x)||day(c(x).due)<=date)))
  const mixed=shuffle(pool.filter(x=>!c(x)||day(c(x).time)!==date))
  queue=[]
- const take=(a,n,b)=>{for(const x of a){if(n<=0)break;if(queue.some(y=>keyOf(y)===keyOf(x)))continue;queue.push({...x,why:b});n--}}
+ const take=(a,n,b)=>{for(const x of a){if(n<=0)break;if(queue.some(y=>keyOf(y)===keyOf(x)))continue;queue.push({...x,why:x.fromCode||b});n--}}
  let n=t?5:10
  if(mode==='recent'){take(priority(pool.filter(x=>recent(x)&&(!c(x)||day(c(x).time)!==date))),n,chosen);take(priority(pool.filter(recent)),n-queue.length,chosen)}
  else if(mode==='random'){take(mixed,n,'跨篇抽查')}
@@ -586,11 +626,12 @@ function deck(which='today',skip=false){
 }
 function show(){
  let x=queue[0]
+ if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
  if(!x){view='';return panel('本輪結束。有餘時按「回今日推薦」，時間到就停。')}
  let q,a
  if(x.lemma){
  let y=x
- if(x.why===chosen)while(y.prior&&(y.latest||'C12-T4-P1')!==chosen)y=y.prior
+ const source=x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
  let header=y.def.split('<br>•')[0],context=y.def.split('【真题原句】**：')[1]?.split('<br>•')[0]?.split('**輔助例句')[0]||''
  q='<b class="word">'+clean(x.lemma)+'</b>　'+clean(y.phonetic)+' <button onclick="coach.speak()">🔊</button><br>先說出這篇的意思和一個搭配。'
  a=formatMarkdown(header)+(context?'<br><br>'+formatMarkdown(context):'')
@@ -704,6 +745,8 @@ function boot(){
 }
 return {weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
 })();
+
+
 
 
 
