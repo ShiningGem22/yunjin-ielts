@@ -141,6 +141,7 @@
     padding: 8px 12px;
   }
   .search-input {
+    min-width:0;
     flex: 1;
     border: none;
     background: transparent;
@@ -724,10 +725,15 @@
   <div class="control-panel">
     <div class="search-row">
       <span style="font-size:16px;">🔍</span>
-      <input type="text" id="searchInput" class="search-input" placeholder="输入单词/词组/中文释义 (敲字即过滤 · 词条本体绝对置顶第一位)..." autofocus>
+      <input type="text" id="searchInput" class="search-input" placeholder="查單詞、詞組、中文釋義或卷號" autofocus>
       <button id="clearBtn" class="clear-btn" title="清空搜索 (Esc)">✕</button>
     </div>
 
+    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:13px;margin-bottom:10px">
+      <label><input id="fullVocabSearch" type="checkbox" autocomplete="off"> 搜全文（含例句、部分詞）</label>
+      <span id="vocabStatus" role="status" aria-live="polite" style="color:var(--accent);overflow-wrap:anywhere"></span>
+      <button id="showAllMatches" type="button" class="quick-chip" style="display:none">清除篩選並查看</button>
+    </div>
     <!-- Star Filter -->
     <div class="filter-group-row">
       <span class="filter-label">权重筛选:</span>
@@ -11604,7 +11610,7 @@ function reshuffleEvening() {
   if (eveningBtn) {
     eveningBtn.innerHTML = `🌙 晚间随机抽刷 (已換一批 10 詞) 🔄`;
   }
-  renderList('');
+  renderList(searchInput.value);
 }
 
 let _activeDictAudio = null;
@@ -11774,10 +11780,25 @@ function applyPreset(type) {
   renderList('');
 }
 
+const fullVocabSearch=document.getElementById('fullVocabSearch');
+const vocabStatus=document.getElementById('vocabStatus');
+const showAllMatches=document.getElementById('showAllMatches');
+const vocabNorm=v=>String(v||'').normalize('NFKC').toLowerCase().replace(/[’‘]/g,"'").replace(/[‐‑–—]/g,'-').replace(/\s+/g,' ').trim();
+fullVocabSearch.addEventListener('change',()=>{if(searchInput.value.trim())renderList(searchInput.value)});
+showAllMatches.addEventListener('click',()=>{
+  currentStarFilter='all';
+  starChips.forEach(chip=>chip.classList.toggle('active',chip.dataset.star==='all'));
+  setSourceFilter('all');
+});
 function renderList(query = '') {
-  const q = query.trim().toLowerCase();
+  const q = vocabNorm(query);
+  const wide=fullVocabSearch.checked||/[\u3400-\u9fff]/.test(q)||/^c\d+-t\d+(?:-[ps]\d+)?$/i.test(q);
+  let status='';
+  showAllMatches.style.display='none';
+  vocabStatus.textContent='';
+  if(!q)fullVocabSearch.checked=false;
   if (clearBtn) clearBtn.style.display = q ? 'block' : 'none';
-  if (q) isEveningMode = false;
+  if (q && isEveningMode) {isEveningMode = false;updatePresetButtons();}
 
   let filtered = [];
   if (isEveningMode && !q) {
@@ -11799,26 +11820,26 @@ function renderList(query = '') {
     if (!q) {
       filtered = currentSourceFilter==="morning"?coach.order(basePool).slice(0,10):basePool;
     } else {
-      const exactMatches = [];
-      const prefixMatches = [];
-      const otherMatches = [];
-
-      basePool.forEach(item => {
-        const l = item.lemma.toLowerCase();
-        const def = item.def.toLowerCase();
-        const syn = item.syn.toLowerCase();
-        const src = item.source.toLowerCase();
-
-        if (l === q || (item.forms || []).includes(q)) {
-          exactMatches.push(item);
-        } else if (l.startsWith(q)) {
-          prefixMatches.push(item);
-        } else if (l.includes(q) || def.includes(q) || syn.includes(q) || src.includes(q)) {
-          otherMatches.push(item);
-        }
-      });
-
-      filtered = [...exactMatches, ...prefixMatches, ...otherMatches];
+      const scope=new Set(basePool);
+      const exact=[],forms=[],other=[];
+      for(const item of vocabData){
+        const word=vocabNorm(item.lemma);
+        if(word===q)exact.push(item);
+        else if((item.forms||[]).some(v=>vocabNorm(v)===q))forms.push(item);
+        else if(wide && (word.includes(q)||[item.def,item.syn,item.source,...(item.forms||[])].some(v=>vocabNorm(v).includes(q))))other.push(item);
+      }
+      const matches=[...exact,...forms,...other];
+      filtered=matches.filter(item=>scope.has(item));
+      const term='「'+query.trim()+'」';
+      if(!matches.length)status=wide?'全文找不到'+term:'詞庫沒有這個詞 '+term+'（未收錄為詞條或已登記詞形）';
+      else if(!filtered.length)status='全庫有'+term+'，目前篩選內沒有結果';
+      else if(wide)status='全文符合 '+filtered.length+' 張 · '+(exact.some(x=>scope.has(x))?'含同名詞條':forms.some(x=>scope.has(x))?'含已登記詞形':'目前僅相關內容');
+      else status=(exact.some(x=>scope.has(x))?'已收錄 ':'已收錄為詞形或別名 ')+term+' · '+filtered.map(x=>x.lemma).join('、');
+      if(matches.length>filtered.length){
+        showAllMatches.style.display='inline-block';
+        if(filtered.length)status+='（篩選外另有 '+(matches.length-filtered.length)+' 張）';
+      }
+      vocabStatus.textContent=status;
     }
   }
 
@@ -11831,7 +11852,11 @@ function renderList(query = '') {
   }
 
   if (!cardList) return;
-
+  if (filtered.length === 0 && q) {
+    const hint=showAllMatches.style.display!=='none'?'點「清除篩選並查看」可保留搜尋詞。':wide?'請檢查拼寫，或縮短搜尋詞。':'試試原形，或勾選「搜全文」查看搭配與例句。';
+    cardList.innerHTML='<div style="text-align:center;padding:32px 14px;background:var(--bg-card);border:1px dashed var(--border);border-radius:12px;overflow-wrap:anywhere"><strong>'+escapeHtml(status)+'</strong><p style="color:var(--text-muted)">'+hint+'</p></div>';
+    return;
+  }
   if (filtered.length === 0) {
     cardList.innerHTML = `
       <div style="grid-column: 1/-1; text-align: center; padding: 48px; background: var(--bg-card); border-radius: 12px; border: 1px dashed var(--border);">
@@ -11911,8 +11936,8 @@ function renderList(query = '') {
 }
 
 if (searchInput) {
-  searchInput.addEventListener('input', (e) => {
-    renderList(e.target.value);
+  for(const name of ['input','change','compositionend'])searchInput.addEventListener(name,e=>{
+    if(!e.isComposing)renderList(e.target.value);
   });
 }
 
