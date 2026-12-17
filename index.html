@@ -678,7 +678,7 @@
 #life .ltip,#life .lmeta,#wordAnswer{color:var(--text-muted);font-size:13px;margin:8px 0}
 #life article,#wordAnswer:not(:empty){background:var(--bg-card);padding:14px;border:1px solid var(--border);border-radius:12px;margin:10px 0;white-space:pre-wrap}
 #life article strong,#lifeNote,#life a,#wordAnswer:not(:empty){color:var(--accent)}
-#wordAnswer:not(:empty){font-size:15px;line-height:1.6;overflow-wrap:anywhere}
+#wordAnswer:not(:empty){font-size:16px;line-height:1.65;overflow-wrap:anywhere;border-left:4px solid var(--accent);color:var(--text-primary)}#wordAnswer::first-line{font-weight:700;color:var(--accent)}
 #life article strong{font-size:19px}
 #life summary{cursor:pointer}
 @media(max-width:640px){#unified-top-nav{gap:5px;padding:5px}#unified-top-nav button{font-size:12px;padding:8px 6px;flex:1 1 40%;justify-content:center}#life{padding:13px}}
@@ -793,6 +793,7 @@ SOFTWARE.
       <button id="clearBtn" class="clear-btn" title="清空搜索 (Esc)">✕</button>
     </div>
 
+    <div id="wordAnswer" role="status" aria-live="polite"></div>
     <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;font-size:13px;margin-bottom:10px">
       <label><input id="fullVocabSearch" type="checkbox" autocomplete="off"> 搜全文（含例句、部分詞）</label>
       <span id="vocabStatus" role="status" aria-live="polite" style="color:var(--accent);overflow-wrap:anywhere"></span>
@@ -800,7 +801,7 @@ SOFTWARE.
     </div>
     <div id="wordTools" hidden>
 <div class="lrow"><button class="lprimary" id="wordLookup">本機查詞</button><a id="wordWeb" target="_blank" rel="noopener noreferrer">劍橋詳查 ↗</a><button id="wordSave">＋ 存入我的英文庫</button></div>
-<div id="wordAnswer" role="status"></div></div>
+</div>
     <!-- Star Filter -->
     <div class="filter-group-row">
       <span class="filter-label">权重筛选:</span>
@@ -12014,8 +12015,9 @@ const lifeKit=(()=>{
  let autoTimer
  function auto(q){
    clearTimeout(autoTimer)
-   if(!/^[a-zA-Z][a-zA-Z .’'\-]{0,139}$/.test(q))return
-   autoTimer=setTimeout(()=>{if(searchInput.value.trim()===q)$('wordLookup').onclick()},instant.has(norm(q))?0:160)
+   if(instant.has(norm(q))){$('wordLookup').onclick();return}
+   $('wordAnswer').textContent='正在本機查詞…'
+   autoTimer=setTimeout(()=>{if(searchInput.value.trim()===q)$('wordLookup').onclick()},160)
  }
  $('wordLookup').onclick=async()=>{
    clearTimeout(autoTimer)
@@ -12024,8 +12026,8 @@ const lifeKit=(()=>{
    let extra=''
    try{const saved=read().filter(x=>norm(x.word)===norm(w));if(saved.length)extra='\n私人庫已收錄 '+saved.length+' 張 · '+saved.map(x=>x.source).join('、')}catch{}
    let result
-   try{result=(await lookup(w))||'內建詞典沒有這個詞，試試原形或劍橋英漢。'}catch{result='無法載入內建詞典，可改查劍橋英漢。'}
-   if(w===searchInput.value.trim())answer.textContent='本機詞典 · '+w+'\n'+result+extra
+   try{result=instant.get(norm(w))||(await lookup(w))||'內建詞典沒有這個詞，試試原形或劍橋英漢。'}catch{result='無法載入內建詞典，可改查劍橋英漢。'}
+   if(w===searchInput.value.trim())answer.textContent=w+'  ·  本機詞典'+'\n'+result+extra
  }
  function sync(q){
    clearTimeout(autoTimer)
@@ -12039,7 +12041,7 @@ function renderList(query = '') {
   lifeKit.sync(query.trim());
   const q = vocabNorm(query);
   const wide=fullVocabSearch.checked||/[\u3400-\u9fff]/.test(q)||/^c\d+-t\d+(?:-[ps]\d+)?$/i.test(q);
-  let status='';
+  let status='', dictionaryOnly=false;
   showAllMatches.style.display='none';
   vocabStatus.textContent='';
   if(!q)fullVocabSearch.checked=false;
@@ -12077,7 +12079,7 @@ function renderList(query = '') {
       const matches=[...exact,...forms,...other];
       filtered=matches.filter(item=>scope.has(item));
       const term='「'+query.trim()+'」';
-      if(!matches.length)status=wide?'全文找不到'+term:'雅思詞庫沒有這個詞 '+term+'（未收錄為詞條或已登記詞形）';
+      if(!matches.length)status=wide?'全文找不到'+term:'尚未建立雅思卡';
       else if(!filtered.length)status='全庫有'+term+'，目前篩選內沒有結果';
       else if(wide)status='全文符合 '+filtered.length+' 張 · '+(exact.some(x=>scope.has(x))?'含同名詞條':forms.some(x=>scope.has(x))?'含已登記詞形':'目前僅相關內容');
       else status=(exact.some(x=>scope.has(x))?'已收錄 ':'已收錄為詞形或別名 ')+term+' · '+filtered.map(x=>x.lemma).join('、');
@@ -12086,10 +12088,22 @@ function renderList(query = '') {
         if(filtered.length)status+='（篩選外另有 '+(matches.length-filtered.length)+' 張）';
       }
       vocabStatus.textContent=status;
-      if(!wide&&!exact.length&&!forms.length)lifeKit.auto(query.trim());
+      if(!exact.length&&!forms.length&&!wide){
+        dictionaryOnly=true
+        vocabStatus.textContent='尚未建立雅思卡'
+        lifeKit.auto(query.trim())
+      }else if(wide&&!exact.length&&!forms.length&&/^[a-z]/i.test(q)&&!/^c\d+-t/i.test(q)){
+        if(!matches.length){dictionaryOnly=true;vocabStatus.textContent='尚未建立雅思卡 · 全文無匹配'}
+        lifeKit.auto(query.trim())
+      }
     }
   }
 
+  if(dictionaryOnly){
+    if(resultCount)resultCount.textContent=''
+    if(cardList)cardList.innerHTML=''
+    return
+  }
   if (resultCount) {
     if (isEveningMode && !q) {
       resultCount.innerHTML = `当前晚间随机抽取 <strong>${filtered.length}</strong> / <strong>${vocabData.length}</strong> 词 (睡前 5 分鐘)`;
