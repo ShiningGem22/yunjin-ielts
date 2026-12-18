@@ -506,9 +506,13 @@ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(
 const clean=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const msg=t=>$('cnotify').textContent=t
 const combined=()=>typeof vocabData!=='undefined',type=()=>combined()&&currentMainView==='vocab'?0:1
-let db={events:{},sizes:{},days:{},cards:{},quiz:{},turns:{},practice:{}},extra=false,device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
+let db={laps:[[],[],[]],events:{},sizes:{},days:{},cards:{},quiz:{},turns:{},practice:{}},extra=false,device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
 function merge(x){
  if(!x||!x.days||!x.cards)throw Error()
+ for(let g=0;g<3;g++){
+  const a=x.laps?.[g]
+  if(Array.isArray(a)&&a.length>db.laps[g].length&&a.length<=9999&&a.every((r,j)=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>(j?a[j-1][0]:0)&&r[0]<=Date.now()+86400000&&Number.isSafeInteger(r[1])&&r[1]>0))db.laps[g]=a
+ }
  if(x.exam&&/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(x.exam.value)&&Number.isFinite(Date.parse(x.exam.value))&&Number.isSafeInteger(x.exam.time)&&(!db.exam||x.exam.time>db.exam.time))db.exam=x.exam
  for(const [d,a] of Object.entries(x.sizes||{})){
   if(!/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/.test(d)||!Number.isFinite(Date.parse(d))||d>day()||!Array.isArray(a)||a.length!==2||!a.every(n=>Number.isSafeInteger(n)&&n>=0))continue
@@ -541,7 +545,7 @@ function merge(x){
  }
  for(const [k,c] of Object.entries(x.cards)){
  if(!/^[vp]:.{1,100}$/.test(k)||![0,1,2].includes(c.g)||!Number.isSafeInteger(c.time)||!Number.isSafeInteger(c.due)||![0,1,2,3,4].includes(c.level))continue
- if(!db.cards[k]||db.cards[k].time<c.time)db.cards[k]={time:c.time,due:c.due,level:c.level,g:c.g,first:typeof c.first==='string'&&Object.hasOwn(db.sizes,c.first)?c.first:null,wins:c.g===2?Math.min(3,Number(c.wins)||1):0,hard:!!c.hard,base:Math.min(3,Number(c.base)||0)}
+ if(!db.cards[k]||db.cards[k].time<c.time)db.cards[k]={firstTap:Number.isSafeInteger(c.firstTap)&&c.firstTap>0&&c.firstTap<=c.time?c.firstTap:c.time,time:c.time,due:c.due,level:c.level,g:c.g,first:typeof c.first==='string'&&Object.hasOwn(db.sizes,c.first)?c.first:null,wins:c.g===2?Math.min(3,Number(c.wins)||1):0,hard:!!c.hard,base:Math.min(3,Number(c.base)||0)}
  }}
 function read(){try{merge(JSON.parse(localStorage.getItem(key)||'{"days":{},"cards":{}}'))}catch{msg('瀏覽器儲存不可用，請先匯出進度。');return false}}
 function write(){try{if(read()===false)return;localStorage.setItem(key,JSON.stringify(db))}catch{msg('本機無法儲存，請匯出進度。')}}
@@ -562,6 +566,31 @@ function observeSize(t){
  const sizes=db.sizes[date]??=[0,0]
  sizes[t]=Math.max(sizes[t],poolFor(t).length)
 }
+function lapState(group,rows){
+ const log=db.laps[group],end=log.length?log[log.length-1][0]:0
+ const waiting=group===0&&$('startup')&&!window.wordsReady
+ let done=0,latest=end
+ const pending=x=>{
+  const r=db.cards[keyOf(x)]
+  return !r||(r.firstTap||r.time)<=end
+ }
+ for(const x of rows)if(!pending(x)){done++;latest=Math.max(latest,db.cards[keyOf(x)].time)}
+ if(!waiting&&rows.length&&done===rows.length&&log.length<9999){
+  log.push([latest,done])
+  write()
+  return lapState(group,rows)
+ }
+ const n=log.length,last=n?log[n-1]:null,total=rows.length
+ const name=['生詞','改寫全庫','真題錯題'][group]
+ const title=name+' · 已完成 '+n+' 輪'
+ const hit=last&&day(last[0])===date
+ const recent=last?(hit?'🏆 今天完成第 '+n+' 輪':'上輪完成於 '+day(last[0]))+'（'+last[1]+' 張）':''
+ return {pending,n,done,total,hit,brief:title+' · 第 '+(n+1)+' 輪 '+done+'/'+total,
+ html:waiting?'正在載入全庫…':'<b>'+title+'</b>'+(recent?'<br>'+recent:'')+
+ '<progress style="width:100%;display:block;accent-color:#058e87" value="'+done+'" max="'+Math.max(1,total)+'"></progress>'+
+ '第 '+(n+1)+' 輪　'+done+' / '+total+' 張 · 還差 '+(total-done)+' 張<br>'}
+}
+
 function progress(t){
  const rows=poolFor(t),N=rows.length,days=leftDays(),tiers=Array.from({length:4},()=>[0,0,0]),status=[0,0,0,0,0,0]
  let late=0,due=0,real=0,seenReal=0,first=0,attempts=0,today=0,daysUsed=0,added=0,previous=0,miss=0,coreLate=0
@@ -594,13 +623,16 @@ function progress(t){
  let advice=late?'先清逾期，優先核心卡。':'按今日推薦繼續。'
  if(days&&today<goal)advice+=' 今日首測還差 '+(goal-today)+' 張。'
  if(daysUsed>=3&&days&&(projected<N||coreLate>0||added>first))advice+=' 完成新真題和打卡後，可再練 5 分鐘。'
+ const lap=lapState(t,rows),realLap=t?lapState(2,rows.filter(x=>x.question)):null
  const brief=subject(t)+' '+seen+'/'+N+' 已測 · 逾期 '+late+' · '+(days?'距考試 '+days+' 天':'已到考期')
- const forecast=!days?'已到設定考期，請確認日期。':!daysUsed?'評卡後開始估算。':(daysUsed<7?'初估':'近七天估算')+'考前首測覆蓋 '+pct(projected)+'，按現有庫約 '+(attempts/span*Math.max(0,days-1)/N).toFixed(1)+' 輪剩餘評卡量（含重測）。'
- return {brief,goal,today,late,unseen,due,
- report:brief+' · 今日首測 '+today+' · 跨日連續掌握≥2 天 '+(status[4]+status[5])+' · '+forecast,
- html:'<b>'+subject(t)+'首測覆蓋 '+pct(seen)+'</b><progress style="display:block;width:100%;accent-color:#058e87" max="'+N+'" value="'+seen+'"></progress>'+
+ const forecast=!days?'已到設定考期，請確認日期。':!daysUsed?'評卡後開始估算。':(daysUsed<7?'初估':'近七天估算')+'考前首測覆蓋 '+pct(projected)+'，按現有庫約 '+(attempts/span*Math.max(0,days-1)/N).toFixed(1)+' 輪等效練習量（預估含重測，不計入完成輪數）。'
+ return {brief,goal,today,late,unseen,due,lap,realLap,
+ report:brief+'｜'+lap.brief+(realLap?'｜'+realLap.brief:'')+' · 今日首測 '+today+' · 跨日連續掌握≥2 天 '+(status[4]+status[5])+' · '+forecast,
+ html:lap.html+(realLap?'<br>'+realLap.html:'')+
+ '<small>每張卡都自評一次才完成一輪。三種評分都算，同卡每天只計一次。新增卡加入進行中的輪次，已完成的輪數保留。真題錯題單獨計算，也算入改寫全庫。</small><hr>'+
+ '<b>'+subject(t)+'首測覆蓋 '+pct(seen)+'</b><progress style="display:block;width:100%;accent-color:#058e87" max="'+N+'" value="'+seen+'"></progress>'+
  (t?'真題錯題已測 '+seenReal+' / '+real+' 張（限入庫卡）<br>':'')+
- '未測 '+unseen+' · 到期 '+due+'（含逾期 '+late+'，核心逾期 '+coreLate+'）<br>不認識 '+status[1]+' · 模糊 '+status[2]+'<br>連續自評掌握　1 天 '+status[3]+' · 2 天 '+status[4]+' · ≥3 天 '+status[5]+
+ '未測 '+unseen+' · 今天到期 '+(due-late)+' · 逾期 '+late+'（核心 '+coreLate+'）<br><small>逾期只算複習日在今天以前、尚未重測的卡。上海時間零點換日。</small><br>不認識 '+status[1]+' · 模糊 '+status[2]+'<br>連續自評掌握　1 天 '+status[3]+' · 2 天 '+status[4]+' · ≥3 天 '+status[5]+
  '<hr>今日首測 '+today+(days?' / 建議 '+goal:'')+' 張<br>'+advice+
  '<br>近 '+span+' 天有 '+daysUsed+' 天評卡，累計 '+attempts+' 張次，首測 '+first+' 張。'+(span>1?'庫存觀察增量 '+added+' 張。'+(added>first?'新增快於首測。':''):'累積兩天後比較庫存。')+
  '<br>'+forecast+'<br><small>同卡每天算一次，未來新增未計入。首測代表評過，掌握按不同日期連續自評。舊紀錄只沿用最近一次評分。</small>'+
@@ -614,7 +646,7 @@ function updatePlan(force=false){
  stamp=id
  observeSize(t)
  const p=progress(t)
- $('pbrief').textContent=p.brief
+ $('pbrief').textContent=p.brief+' · '+(p.lap.hit?'🏆 ':'')+'已完成 '+p.lap.n+' 輪'+(p.realLap?' · 真題錯題 '+p.realLap.n+' 輪':'')
  $('pbody').innerHTML=p.html
  $('pexam').value=exam()
 }
@@ -750,7 +782,7 @@ function rate(b,k,g,mini){
  if(mini&&queue[0]?.fromCode)db.turns[type()+':'+queue[0].fromCode]=now
  db.cards[k]=g===2&&c&&c.g===2&&day(c.due)>date?{...c,time:now}:{time:now,due:now+days*86400000,g,level}
  const wins=g===2?Math.min(3,base+1):0
- Object.assign(db.cards[k],{first:c?c.first:date,base,wins,hard:g===0||!!c?.hard})
+ Object.assign(db.cards[k],{firstTap:c&&day(c.time)===date?(c.firstTap||c.time):now,first:c?c.first:date,base,wins,hard:g===0||!!c?.hard})
  observeSize(type());(db.events[date]??={})[k]=1
  write();updatePlan(true)
  if(mini){queue.shift();show();return}
@@ -849,6 +881,10 @@ function deck(which='today',skip=false){
  if(slot<2||extra){take(due,quota,'到期重測');takeNew()}
  else{takeNew();take(due,n-queue.length,'到期重測')}
  take(unseen,n-queue.length,'全庫首測');take(due,n-queue.length,'到期重測')
+ if(queue.length<n&&plan.lap.n){
+  const fill=mixed.filter(plan.lap.pending).sort((a,b)=>tier(a)-tier(b)||c(a).due-c(b).due)
+  take(fill,n-queue.length,'本輪未測')
+ }
  if(!queue.length)take(pool.filter(x=>day(c(x).time)!==date).sort((a,b)=>c(a).due-c(b).due),n,'提前鞏固')
  
  }
@@ -5587,7 +5623,11 @@ document.getElementById('stage').textContent='可開始打卡 · 正在載入完
   add('strong',x.label);add('div',x.meaning)
   if(x.collocation){add('strong','搭配補充');add('div',x.collocation)}
   if(x.general&&x.general!==x.meaning){add('strong',x.w.includes('-')&&!get(lex,x.w)?'分詞參考':'常見詞性與意思');add('div',x.general.replace(/\ba\. /g,'adj. '))}
-  if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
+  for(let g=0;g<3;g++){
+  const a=x.laps?.[g]
+  if(Array.isArray(a)&&a.length>db.laps[g].length&&a.length<=9999&&a.every((r,j)=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>(j?a[j-1][0]:0)&&r[0]<=Date.now()+86400000&&Number.isSafeInteger(r[1])&&r[1]>0))db.laps[g]=a
+ }
+ if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
   if(x.work){add('strong','生活與職場');add('div',x.work)}
   const link=add('a','劍橋英漢詞典 ↗');link.href='https://dictionary.cambridge.org/dictionary/english-chinese-traditional/'+encodeURIComponent(x.w);link.target='_blank';link.rel='noopener noreferrer'
   Object.assign(pop.style,{display:'block',visibility:'visible',left:'12px',top:'0px'})
