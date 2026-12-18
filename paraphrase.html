@@ -345,7 +345,7 @@
 .review-card .review-rule {color:var(--text-primary);font-size:14px;line-height:1.55;font-weight:600}
 .review-card .review-options {white-space:pre-line;line-height:1.6;font-size:14px;color:var(--text-primary)}
 .review-card .review-options strong {color:var(--text-muted);font-weight:600}
-</style>
+.correctFirst{border-left:4px solid #00a578;padding:.45em .75em;background:#00a57818;font-size:1.15em;font-weight:700}.learnPart details{padding:.5em 0;border-bottom:1px solid #8796a544}.learnPart details summary{font-weight:bold;cursor:pointer}</style>
 <style>
 #coach,.ratings{font:14px/1.6 system-ui;color:var(--text-primary)}
 #coach{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:14px;margin:12px 0 18px}
@@ -970,16 +970,20 @@ function deck(which='today',skip=false){
  }
  show()
 }
-function practicePrompt(x){
- const z=x.practice||x,ai=!!x.practice
- const part=(title,body)=>body?'<div class="learnPart"><strong>'+title+'</strong>'+clean(body)+'</div>':''
- const info=[x.passage_code,ai?x.number+' 延伸':x.number,z.kind].filter(Boolean).join(' · ')
- return '<b>'+clean(info)+'</b>'+part(ai?'AI 題幹':'真題題幹',z.question)+part('作答要求',practiceRule(z.rule))+part('選項',z.choices)+part(ai?'AI 原創短文':'對應原文',z.passage)+practiceHint(z)
+function part(title,body,cls=''){
+ return body?'<div class="learnPart '+cls+'"><strong>'+title+'</strong>'+clean(body)+'</div>':''
 }
-function practiceAnswer(x){
+function practicePrompt(x,review=false){
+ const z=x.practice||x,ai=!!x.practice,judge=/^(TRUE|YES) \//.test(z.rule)
+ const info=review?'':[x.passage_code,ai?'AI 原創':x.number,z.kind.replace('AI 原創','')].filter(Boolean).join(' · ')
+ const rule=judge?practiceRule(z.rule).split('\n')[0]:z.rule
+ const opts=judge?practiceRule(z.rule).split('\n')[1]:z.choices
+ const reading=z.sections?'<div class="learnPart"><strong>對應原文 · 比較各段後選一項</strong><button type="button" onclick="event.stopPropagation();const a=[...this.parentElement.querySelectorAll(\'details\')],open=a.some(d=>!d.open);a.forEach(d=>d.open=open);this.textContent=open?\'收合全部段落\':\'展開全部段落\'">展開全部段落</button>'+Object.entries(z.sections).map(([k,t])=>'<details onclick="event.stopPropagation()"><summary>段落 '+k+'</summary>'+clean(t)+'</details>').join('')+'</div>':part(ai?'AI 原創短文':'對應原文',z.fullText||z.passage)
+ return (info?'<b>'+clean(info)+'</b>':'')+part('作答要求',rule)+part('題幹',z.question)+part('選項',opts)+reading+practiceHint(z.sections||z.fullText?{questionZh:z.questionZh}:z)
+}
+function practiceAnswer(x,quick=false){
  const z=x.practice||x
- const part=(title,body,cls='')=>body?'<div class="learnPart '+cls+'"><strong>'+title+'</strong>'+clean(body)+'</div>':''
- return part('答案',z.answer)+part(x.practice?'判斷依據與詞義':'詞性與語境義',z.gloss)+part(x.practice?'原考點改寫':'同義詞改寫',x.pairs.split('；').join('\n'),'learnBlue')+part(x.practice?'原題考官陷阱':'考官陷阱',x.analysis,'learnGold')+(x.practice&&x.passage?'<details><summary>對照原題證據</summary>'+part('對應原文',x.passage)+part('中文',x.passageZh)+'</details>':'')
+ return (quick?'':part('正確答案',z.answer,'correctFirst')+((z.sections||z.fullText)?part('定位原文',z.passage)+part('定位句翻譯',z.passageZh):''))+part('詞性與語境義',z.gloss)+part('同義詞改寫',z.pairs.split('；').join('\n'),'learnBlue')+part('考官陷阱',z.analysis,'learnGold')
 }
 function show(){
  let x=queue[0]
@@ -990,7 +994,8 @@ function show(){
  if(x.lemma){
  let y=x
  const source=x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
- let header=y.def.split('<br>•')[0],context=y.def.split(/【真题原句[^：]*：/)[1]?.split('<br>•')[0]?.split('**輔助例句')[0]||''
+ let header=y.def.split('<br>•')[0],context=y.def.split(/【真题原句[^：<]*：/).slice(1).map(t=>t.split('<br>•')[0].split('**輔助例句')[0]).join('<br><br>')
+ if(/尚未定位|沒有卷號/.test(context))context+=' <br>**補充例句（非真題）**　'+(y.def.split('**輔助例句與註解**')[1]||'').split('<br>')[0]
  q='<b class="word">'+clean(x.lemma)+'</b>　'+clean(y.phonetic)+' <button onclick="coach.speak()">🔊</button><br>先說出這篇的意思和一個搭配。'
  a=formatMarkdown(header)+(context?'<br><br>'+formatMarkdown(context,true):'')
 
@@ -1009,6 +1014,128 @@ function show(){
  panel('<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
 }
 const drillHints=[["方法簡單，但涵蓋所有相關因素。", "方法過於簡化，未能涵蓋所有因素。"], ["活動吸引到比去年更多的支持者。", "活動目標更容易達成了。"], ["曾認為該物種在四千年前消失，新證據將時間推遲了一千五百年。", "牠約在兩千五百年前消失。"], ["工人給銅線包上橡膠。", "線本身是什麼材料做的？"], ["新大樓能耗較低。", "營運成本下降了。"], ["部分參與者表示有改善。", "所有參與者都表示有改善。"], ["公司聘請兩位工程師改良產品。", "這兩位工程師創辦了公司。"], ["研究發現睡眠與考試分數相關。", "睡得更久使分數提高。"], ["博物館把展覽延期到六月，屆時如期開幕。", "展覽被取消了。"], ["只有會員可以使用檔案庫。", "非會員也能使用檔案庫。"], ["位於稱作島葉的區域內的細胞率先反應。", "這些細胞位於哪個區域？"], ["公司把生產成本降低了 15%，降至八萬五千英鎊。", "新的成本是一萬五千英鎊。"], ["模型漏掉兩個關鍵因素，導致預測不可靠。", "模型過於簡單，無法作出可靠預測。"], ["新計畫較省錢，但完成時間更長。", "新計畫會更快完成。"], ["最早的聚落原定年為距今九百年，新證據顯示它早兩百年建成。", "聚落建於七百年前。"], ["工人把灰泥塗在磚牆上。", "塗層用的是哪種材料？"], ["工廠減少用水，總營運成本卻上升了。", "工廠營運更省錢了。"], ["除一人外所有人都完成了問卷。", "所有參與者都完成了問卷。"], ["建築師設計劇院，當地銀行出資。", "銀行為劇院出資。"], ["新橋開通後，騎自行車的人數增加了。", "新橋是人數增加的主因。"], ["比賽取消，不再舉行。", "比賽只是延期。"], ["只有員工可進實驗室，Maya 是員工。", "Maya 昨天進過實驗室。"], ["實驗室檢驗了取自 Orin 湖的樣本。", "湖名是什麼？"], ["產量由八十噸升至一百噸。", "產量增加二十噸。"]]
+const drillMeta=[
+  [
+    "simple adj. 簡單的，simplistic adj. 過度簡化的，capture v. 涵蓋",
+    "captured every relevant factor = covered all the relevant factors（涵蓋所有相關因素）",
+    "題幹的 too … to … 表示「太……以致無法……」，所以它說有因素被漏掉。原文 but 後明說每一項都涵蓋了。兩句對結果的陳述相反，因此選 FALSE。"
+  ],
+  [
+    "supporter n. 支持者，achieve v. 達成",
+    "attracted more supporters = won greater support",
+    "人數增加不一定讓目標更容易達成。原文沒有比較難度，也沒說難度上升。"
+  ],
+  [
+    "vanish v. 消失，later adv. 較晚",
+    "vanished = disappeared，1,500 years later = 往現在移近 1,500 年",
+    "原先距今 4,000 年，新時間比較晚，距今只剩 4,000 − 1,500 = 2,500 年。"
+  ],
+  [
+    "copper n. 銅，coat v. 塗覆，rubber n. 橡膠",
+    "copper wires = wires made of copper",
+    "問電線本體的材質。coat A with B 中 B 是外層，rubber 只能回答外面包了什麼。"
+  ],
+  [
+    "energy n. 能源，operating costs n. 營運成本",
+    "used less energy = consumed less energy",
+    "用量下降，但單價、維護費等未知。不能推斷總成本上升或下降。"
+  ],
+  [
+    "some 限定詞 一些，all 限定詞 全部，report v. 回報",
+    "some participants = at least some participants",
+    "原文未說 only some，也沒有任何人未改善的反例。無法確認或否定全部人都有回報。"
+  ],
+  [
+    "hire v. 聘用，found v. 創立",
+    "hired two engineers = employed two engineers",
+    "聘用與創辦是兩件事。沒有交代公司由誰創立，不能從受聘推論是否參與創辦。"
+  ],
+  [
+    "link n. 關聯，cause v. 導致",
+    "a link between A and B = an association between A and B",
+    "有關聯不等於有因果，也沒有說睡得越久分數越高。"
+  ],
+  [
+    "postpone v. 延後，cancel v. 取消",
+    "postponed = put off，opened = 開幕",
+    "時間改到六月且實際開幕，直接排除取消。"
+  ],
+  [
+    "only adv. 僅，member n. 會員，access v. 使用",
+    "only members = members alone",
+    "只有會員能使用，非會員不在允許範圍內。注意 only 限定的是身分。"
+  ],
+  [
+    "region n. 區域，called 過去分詞 名為",
+    "a region called the insula = a region named the insula",
+    "題目問區域名稱。called 修飾 region，填名稱即可，限一詞不寫 the。"
+  ],
+  [
+    "by prep. 相差，to prep. 到達，cost n. 成本",
+    "by 15% = 降幅，to £85,000 = 降後金額",
+    "問新成本，直接讀 to 後的 85,000 英鎊。15,000 是減少的金額。"
+  ],
+  [
+    "omit v. 遺漏，unreliable adj. 不可靠的",
+    "unreliable = not dependable",
+    "省略兩個必要因素，直接導致預測不可靠。這次有失準的證據，所以能支持「過於簡單」。"
+  ],
+  [
+    "cheaper adj. 較便宜的，longer adv. 更久",
+    "take longer ↔ be completed faster（方向相反）",
+    "but 後交代完工時間變長。題幹說更快，不能用成本更低替代工期。"
+  ],
+  [
+    "settlement n. 聚落，earlier adv. 更早",
+    "200 years earlier = 再往過去推 200 年",
+    "原估距今 900 年，更早代表距今 1,100 年。700 年是往相反方向推算。"
+  ],
+  [
+    "plaster n. 灰泥，coating n. 覆層",
+    "covered A with B = used B as a coating",
+    "問表面覆層，取 with 後的 plaster。brick 修飾牆，表示本體材料。"
+  ],
+  [
+    "running costs n. 營運成本，rose v. 上升",
+    "cheaper to run = lower running costs",
+    "yet 之後才是總成本的變化。用水減少，但總成本實際上升。"
+  ],
+  [
+    "except prep. 除了，complete v. 完成",
+    "every participant except one = all but one",
+    "except one 明確指出一個例外，足以推翻 all。與只說 some 不同。"
+  ],
+  [
+    "finance v. 出資，design v. 設計",
+    "was financed by a bank = a bank provided funding",
+    "which 指劇院。建築師負責設計，銀行負責出資，題幹問的是誰付錢。"
+  ],
+  [
+    "after conj. 在……之後，reason n. 原因",
+    "rose after = increased following",
+    "原文只給先後順序。題幹還要求證明橋是主要原因，原文沒有比較各種原因。"
+  ],
+  [
+    "call off 動詞片語 取消，merely adv. 只是",
+    "called off = cancelled，postponed = delayed",
+    "will not take place 表示賽事不會舉辦，直接排除「只是延期」。"
+  ],
+  [
+    "may 情態動詞 可以，enter v. 進入",
+    "may enter = is allowed to enter",
+    "有資格進入不代表實際進去過。原文沒有昨天的出入紀錄。"
+  ],
+  [
+    "sample n. 樣本，lake n. 湖，called 過去分詞 名為",
+    "a lake called Orin = a lake named Orin",
+    "問湖名。called Orin 緊跟 lake，from 說明樣本來自這座湖。laboratory 是檢驗地點。"
+  ],
+  [
+    "output n. 產量，increase v. 增加",
+    "output = production，rose from 80 to 100 = increased by 20",
+    "from 是起點，to 是終點，by 是增加量。100 − 80 = 20 噸。"
+  ]
+]
 const drills=[
 ['The method was simple but captured every relevant factor.','The method was too simplistic to cover all the factors.','FALSE · every 與未涵蓋全部衝突。simple 本身不含過度簡化的批評。'],
 ['The campaign attracted more supporters than last year.','Its goals were easier to achieve.','NOT GIVEN · 支持人數與可行性是兩種比較。'],
@@ -1070,7 +1197,9 @@ function quiz(i=-1,auto=false){
  quizIdx=i;attempt=device+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)
  const [p,q,a]=drills[i]
  const [passageZh,questionZh]=drillHints[i]
- panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。先讀短文作答，揭曉後點對錯，再繼續。':'')+'<div class="cb">'+practicePrompt({number:'第 '+(i+1)+' 題',practice:{kind:q.includes('ONE WORD')?'填空題':'判斷題',passage:p,question:q,passageZh,questionZh,rule:q.includes('ONE WORD')?'從短文選一個詞作答':'TRUE / FALSE / NOT GIVEN'}})+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb co">'+topics[i%12]+'<br>'+a+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
+ const [gloss,pairs,analysis]=drillMeta[i],short=q.includes('ONE WORD')
+ const testItem={practice:{kind:short?'簡答題':'判斷題',passage:p,question:q.replace(/ ONE WORD ONLY$/,''),passageZh,questionZh,rule:short?'ONE WORD ONLY · 從短文選一個詞作答':'TRUE / FALSE / NOT GIVEN',answer:a.split(' · ')[0],gloss,pairs,analysis}}
+ panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。先讀短文作答，揭曉後點對錯，再繼續。':'')+'<div class="cb">'+practicePrompt(testItem)+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb">'+practiceAnswer(testItem)+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
 }
 function grade(ok){
  if(!['quiz','finished'].includes(view)||!attempt||typeof ok!=='boolean')return
@@ -1113,7 +1242,7 @@ function boot(){
  window.addEventListener('storage',e=>{if(e.key===key){read();updatePlan(true);if(view==="stats")stats();if(view==='weak')weak();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
  planBoot();setInterval(tick,1000);paint()
 }
-return {more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
+return {practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
 })();
 
 
@@ -1146,7 +1275,8 @@ const paraphraseData = [
     "questionZh": "為 B 段選出最恰當的標題。\ni. 高階主管財務安排引發的爭議。\nii. 受到嚴密審查對企業造成的影響。\niii. 各行各業可能都需要根本改變。\niv. 許多外部機構被追究責任。\nv. 具備足夠廣泛經驗的董事人數正在下降。\nvi. 可能並非所有董事都參與解決重大問題。\nvii. 董事會看得不夠長遠。\nviii. 改變董事會運作方式的提議。",
     "answer": "ii. The impact on companies of being subjected to close examination",
     "trap": "主旨與例證",
-    "gloss": "close (adj. 細緻的) · examination (n. 審查) · impact (n. 影響) · scrutiny (n. 嚴格審視)"
+    "gloss": "close (adj. 細緻的) · examination (n. 審查) · impact (n. 影響) · scrutiny (n. 嚴格審視)",
+    "fullText": "The knock-on effect of this scrutiny has been to make the governance of companies in general an issue of intense public debate and has significantly increased the pressures on, and the responsibilities of, directors. At the simplest and most practical level, the time involved in fulfilling the demands of a board directorship has increased significantly, calling into question the effectiveness of the classic model of corporate governance by part-time, independent non-executive directors. Where once a board schedule may have consisted of between eight and ten meetings a year, in many companies the number of events requiring board input and decisions has dramatically risen. Furthermore, the amount of reading and preparation required for each meeting is increasing. Agendas can become overloaded and this can mean the time for constructive debate must necessarily be restricted in favour of getting through the business."
   },
   {
     "id": 143,
@@ -1169,7 +1299,8 @@ const paraphraseData = [
     "questionZh": "為 C 段選出最恰當的標題。\ni. 高階主管財務安排引發的爭議。\nii. 受到嚴密審查對企業造成的影響。\niii. 各行各業可能都需要根本改變。\niv. 許多外部機構被追究責任。\nv. 具備足夠廣泛經驗的董事人數正在下降。\nvi. 可能並非所有董事都參與解決重大問題。\nvii. 董事會看得不夠長遠。\nviii. 改變董事會運作方式的提議。",
     "answer": "vi. A risk that not all directors take part in solving major problems",
     "trap": "範圍與限定",
-    "gloss": "involved (adj. 參與的) · address (vt. 處理) · issue (n. 議題) · risk (n. 風險)"
+    "gloss": "involved (adj. 參與的) · address (vt. 處理) · issue (n. 議題) · risk (n. 風險)",
+    "fullText": "Often, board business is devolved to committees in order to cope with the workload, which may be more efficient but can mean that the board as a whole is less involved in fully addressing some of the most important issues. It is not uncommon for the audit committee meeting to last longer than the main board meeting itself. Process may take the place of discussion and be at the expense of real collaboration, so that boxes are ticked rather than issues tackled."
   },
   {
     "id": 144,
@@ -1192,7 +1323,8 @@ const paraphraseData = [
     "questionZh": "為 E 段選出最恰當的標題。\ni. 高階主管財務安排引發的爭議。\nii. 受到嚴密審查對企業造成的影響。\niii. 各行各業可能都需要根本改變。\niv. 許多外部機構被追究責任。\nv. 具備足夠廣泛經驗的董事人數正在下降。\nvi. 可能並非所有董事都參與解決重大問題。\nvii. 董事會看得不夠長遠。\nviii. 改變董事會運作方式的提議。",
     "answer": "vii. Boards not looking far enough ahead",
     "trap": "時間與方向",
-    "gloss": "sufficiently (adv. 充分地) · short-term (adj. 短期的) · financial metrics (n. pl. 財務指標)"
+    "gloss": "sufficiently (adv. 充分地) · short-term (adj. 短期的) · financial metrics (n. pl. 財務指標)",
+    "fullText": "One of the main criticisms of boards and their directors is that they do not focus sufficiently on longer-term matters of strategy, sustainability and governance, but instead concentrate too much on short-term financial metrics. Regulatory requirements and the structure of the market encourage this behaviour. The tyranny of quarterly reporting can distort board decision-making, as directors have to 'make the numbers' every four months to meet the insatiable appetite of the market for more data. This serves to encourage the trading methodology of a certain kind of investor who moves in and out of a stock without engaging in constructive dialogue with the company about strategy or performance, and is simply seeking a short-term financial gain. This effect has been made worse by the changing profile of investors due to the globalisation of capital and the increasing use of automated trading systems. Corporate culture adapts and management teams are largely incentivised to meet financial goals."
   },
   {
     "id": 145,
@@ -1215,7 +1347,8 @@ const paraphraseData = [
     "questionZh": "為 F 段選出最恰當的標題。\ni. 高階主管財務安排引發的爭議。\nii. 受到嚴密審查對企業造成的影響。\niii. 各行各業可能都需要根本改變。\niv. 許多外部機構被追究責任。\nv. 具備足夠廣泛經驗的董事人數正在下降。\nvi. 可能並非所有董事都參與解決重大問題。\nvii. 董事會看得不夠長遠。\nviii. 改變董事會運作方式的提議。",
     "answer": "i. Disputes over financial arrangements regarding senior managers",
     "trap": "原詞與近義干擾",
-    "gloss": "compensation (n. 薪酬) · disputes (n. pl. 爭議) · pitched battles (n. pl. 激烈交鋒) · remuneration (n. 報酬)"
+    "gloss": "compensation (n. 薪酬) · disputes (n. pl. 爭議) · pitched battles (n. pl. 激烈交鋒) · remuneration (n. 報酬)",
+    "fullText": "Compensation for chief executives has become a combat zone where pitched battles between investors, management and board members are fought, often behind closed doors but increasingly frequently in the full glare of press attention. Many would argue that this is in the interest of transparency and good governance as shareholders use their muscle in the area of pay to pressure boards to remove underperforming chief executives. Their powers to vote down executive remuneration policies increased when binding votes came into force. The chair of the remuneration committee can be an exposed and lonely role, as Alison Carnwath, chair of Barclays Bank's remuneration committee, found when she had to resign, having been roundly criticised for trying to defend the enormous bonus to be paid to the chief executive; the irony being that she was widely understood to have spoken out against it in the privacy of the committee."
   },
   {
     "id": 146,
@@ -1238,7 +1371,8 @@ const paraphraseData = [
     "questionZh": "為 G 段選出最恰當的標題。\ni. 高階主管財務安排引發的爭議。\nii. 受到嚴密審查對企業造成的影響。\niii. 各行各業可能都需要根本改變。\niv. 許多外部機構被追究責任。\nv. 具備足夠廣泛經驗的董事人數正在下降。\nvi. 可能並非所有董事都參與解決重大問題。\nvii. 董事會看得不夠長遠。\nviii. 改變董事會運作方式的提議。",
     "answer": "iii. The possible need for fundamental change in every area of business",
     "trap": "範圍與限定",
-    "gloss": "sectors (n. pl. 行業) · widen (vt. 拓寬) · perspective (n. 視野) · realignment (n. 重新調整)"
+    "gloss": "sectors (n. pl. 行業) · widen (vt. 拓寬) · perspective (n. 視野) · realignment (n. 重新調整)",
+    "fullText": "The financial crisis stimulated a debate about the role and purpose of the company and a heightened awareness of corporate ethics. Trust in the corporation has been eroded and academics such as Michael Sandel, in his thoughtful and bestselling book What Money Can't Buy, are questioning the morality of capitalism and the market economy. Boards of companies in all sectors will need to widen their perspective to encompass these issues and this may involve a realignment of corporate goals. We live in challenging times."
   },
   {
     "id": 147,
@@ -1284,7 +1418,8 @@ const paraphraseData = [
     "questionZh": "採用委員會架構會確保董事充分了解重大議題。",
     "answer": "NO",
     "trap": "無依據推論",
-    "gloss": "ensure (vt. 確保) · informed (adj. 知情的) · involved (adj. 參與的) · devolve (vt. 下放職權)"
+    "gloss": "ensure (vt. 確保) · informed (adj. 知情的) · involved (adj. 參與的) · devolve (vt. 下放職權)",
+    "fullText": "Often, board business is devolved to committees in order to cope with the workload, which may be more efficient but can mean that the board as a whole is less involved in fully addressing some of the most important issues. It is not uncommon for the audit committee meeting to last longer than the main board meeting itself. Process may take the place of discussion and be at the expense of real collaboration, so that boxes are ticked rather than issues tackled."
   },
   {
     "id": 149,
@@ -1308,8 +1443,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "審計師被列為可能的責任人。",
       "questionZh": "審計師已被認定有罪。",
-      "gloss": "in the frame（片語，可能被追責）只表示受到懷疑。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "in the frame · 片語，可能被追責",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "in the frame = under suspicion",
+      "analysis": "受到懷疑不等於已被定罪，也沒說已排除嫌疑。"
     }
   },
   {
@@ -1334,8 +1471,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "崩盤後團隊作了事後檢討。",
       "questionZh": "檢討在事件發生前進行。",
-      "gloss": "post-mortem（n. 事後檢討）發生在事後。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "post-mortem · n. 事後檢討",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "conducted a post-mortem = reviewed the incident",
+      "analysis": "after 和 before 指向相反時間。"
     }
   },
   {
@@ -1360,8 +1499,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "每張發票都經過仔細檢查。",
       "questionZh": "這些發票受到嚴格審查。",
-      "gloss": "scrutinise（vt. 詳細審查）對應 picked over。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "scrutinise · vt. 詳細審查",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "picked over and examined = closely scrutinised",
+      "analysis": "兩邊都表示仔細檢查發票。主動或被動表達不改變受檢對象。"
     }
   },
   {
@@ -1382,12 +1523,14 @@ const paraphraseData = [
     "practice": {
       "kind": "AI 原創判斷題",
       "passage": "The review called the policy's effectiveness into question.",
-      "question": "The review proved that the policy was effective.",
+      "question": "The policy was later shown to be effective in a second study.",
       "answer": "NOT GIVEN",
       "passageZh": "評估對政策成效提出質疑。",
-      "questionZh": "評估證實政策有效。",
-      "gloss": "question（vt. 質疑）沒有提供成效結論。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "questionZh": "後來另一項研究證實這項政策有效。",
+      "gloss": "call … into question · 動詞片語，對……提出質疑",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "call into question = cast doubt on",
+      "analysis": "原文只說這次評估質疑政策成效，沒有交代是否有第二次研究或其結論，因此選 NOT GIVEN。"
     }
   },
   {
@@ -1412,8 +1555,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "委員會開會更久並不罕見。",
       "questionZh": "委員會會議較久很常見。",
-      "gloss": "uncommon（adj. 罕見的）前有否定。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "uncommon · adj. 罕見的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "not uncommon ≈ fairly common",
+      "analysis": "not 否定的是罕見，兩次否定後表示頗常見。"
     }
   },
   {
@@ -1438,8 +1583,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "文書程序取代了討論。",
       "questionZh": "討論取代了文書程序。",
-      "gloss": "replace（vt. 取代）的主受詞被調換。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "replace · vt. 取代",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "A took the place of B = A replaced B",
+      "analysis": "文書取代討論。題幹把取代者和被取代者互換。"
     }
   },
   {
@@ -1464,8 +1611,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "有人提議設專業董事會，但一直沒有成立。",
       "questionZh": "公司採納並實行了提議。",
-      "gloss": "propose（vt. 提議）與 implement（vt. 實施）有別。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "propose · vt. 提議\nimplement · vt. 實施",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "establish = set up",
+      "analysis": "提議後 never established，明確否定了實際成立。"
     }
   },
   {
@@ -1490,8 +1639,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "董事會干預了專屬管理層的決策。",
       "questionZh": "董事會侵入管理層的職權範圍。",
-      "gloss": "interfere in（v. 干涉）對應越權。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "interfere in · v. 干涉",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "interfered in decisions = stepped on the toes of management",
+      "analysis": "本屬經理的決策被董事會干涉，正是越權。"
     }
   },
   {
@@ -1516,8 +1667,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "季度目標扭曲了董事會決策。",
       "questionZh": "報告要求已被廢除。",
-      "gloss": "distort（vt. 扭曲）沒交代制度是否取消。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "distort · vt. 扭曲",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "distorted decisions = skewed decisions",
+      "analysis": "扭曲決策是影響，是否廢除規定則沒有交代。"
     }
   },
   {
@@ -1542,8 +1695,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "基金只追求短期財務收益。",
       "questionZh": "長期回報是首要目標。",
-      "gloss": "gain（n. 收益）相近，時間方向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "gain · n. 收益",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "financial gains ≈ returns",
+      "analysis": "only 排除長期收益，題幹卻說長期是首要目標。"
     }
   },
   {
@@ -1568,8 +1723,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "薪酬談判閉門進行。",
       "questionZh": "談判私下舉行。",
-      "gloss": "behind closed doors（片語，私下）修飾談判過程。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "behind closed doors · 片語，私下",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "behind closed doors = in private",
+      "analysis": "兩種說法都描述談判不公開。"
     }
   },
   {
@@ -1594,8 +1751,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "主席公開為獎金辯護，私下反對。",
       "questionZh": "主席私下支持獎金。",
-      "gloss": "defend（vt. 辯護）要看場合。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "defend · vt. 辯護",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "defended ≈ supported，opposed = disagreed with",
+      "analysis": "題幹限定私下場合，應對照 but 後的 opposed。"
     }
   },
   {
@@ -1620,8 +1779,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "危機引發企業倫理辯論。",
       "questionZh": "危機促使人們討論商業倫理。",
-      "gloss": "stimulate（vt. 引發）對應 prompt。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "stimulate · vt. 引發",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "stimulated debate = prompted discussion",
+      "analysis": "危機引發討論，主體和效果相同。"
     }
   },
   {
@@ -1646,8 +1807,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "董事拓寬視野，納入倫理考量。",
       "questionZh": "有經驗的董事人數減少了。",
-      "gloss": "perspective（n. 視野）與人數是兩個維度。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "perspective · n. 視野",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "widened their perspective = broadened their outlook",
+      "analysis": "董事視野擴大，不能推出資深董事人數減少。"
     }
   },
   {
@@ -1672,8 +1835,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "衰退後銀行受更嚴密審查。",
       "questionZh": "經濟下滑後銀行受到更細緻檢查。",
-      "gloss": "scrutiny（n. 審查）和 checks 對應。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "scrutiny · n. 審查",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "downturn ≈ economic decline，closer scrutiny = more detailed checks",
+      "analysis": "衰退後審查更嚴，時間和程度都一致。"
     }
   },
   {
@@ -1698,8 +1863,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "多家銀行管理不善。",
       "questionZh": "銀行管理比零售商更差。",
-      "gloss": "poorly（adv. 不佳地）只描述一方。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "poorly · adv. 不佳地",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "poorly managed = managed badly",
+      "analysis": "只說銀行管理差，沒有零售業作比較。"
     }
   },
   {
@@ -1724,8 +1891,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "為完成議程，討論被縮短。",
       "questionZh": "討論不受時間限制。",
-      "gloss": "cut short（v. 提前結束）與 unlimited（adj. 無限制的）衝突。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "cut short · v. 提前結束\nunlimited · adj. 無限制的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "cut short = ended early",
+      "analysis": "為趕完議程提前結束，與討論不受時間限制相矛盾。"
     }
   },
   {
@@ -1750,8 +1919,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "董事會下放任務以應付工作量。",
       "questionZh": "委員會獲派工作以協助董事會。",
-      "gloss": "devolve（vt. 下放）由主動改為被動。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "devolve · vt. 下放",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "devolved tasks to committees = committees were given tasks",
+      "analysis": "原文的接受者變成被動句主語，分工沒有改變。"
     }
   },
   {
@@ -1776,8 +1947,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "董事缺少管理層能取得的數據。",
       "questionZh": "董事同樣能取得這些數據。",
-      "gloss": "lack（vt. 缺少）表資訊差距。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "lack · vt. 缺少",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "could not access = had no access to",
+      "analysis": "經理能取得、董事不能取得，直接否定權限相同。"
     }
   },
   {
@@ -1802,8 +1975,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "董事高度關注季度利潤。",
       "questionZh": "他們很重視短期收益。",
-      "gloss": "quarterly（adj. 每季的）給出短期線索。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "quarterly · adj. 每季的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "quarterly profits ≈ short-term earnings",
+      "analysis": "每季屬短期，heavily 對應 considerable attention。"
     }
   },
   {
@@ -1828,8 +2003,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "股東有權否決薪酬提案。",
       "questionZh": "股東去年否決了薪酬提案。",
-      "gloss": "could 表權力，未說是否行使。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "could · 情態動詞，有權或有能力做某事",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "vote down = reject",
+      "analysis": "could 表示有權否決，去年是否真的否決未知。"
     }
   },
   {
@@ -1853,7 +2030,8 @@ const paraphraseData = [
     "passageZh": "一首約作於公元 598 年的詩描述了獵捕神祕動物 llewyn 的場景。一直沒有吻合的解釋，直到 2006 年，人們在英格蘭北部的金西洞穴發現約與詩作同時期的獸骨。 … 在這項發現之前，人們推測猞猁這種耳尖有簇毛的大型斑點貓科動物，至少六千年前就已在英國滅絕，早於當地居民開始耕作的時候。 … 若果真如此，推算的滅絕時間便會朝現代移近約五千年。",
     "answer": "D. It survived in Britain longer than was previously thought.",
     "trap": "時間與方向",
-    "gloss": "presumed (v. 過去分詞，推定) · extinction (n. 滅絕) · by (prep. 相差的幅度) · roughly (adv. 大約)"
+    "gloss": "presumed (v. 過去分詞，推定) · extinction (n. 滅絕) · by (prep. 相差的幅度) · roughly (adv. 大約)",
+    "fullText": "There is a poem, written around 598 AD, which describes hunting a mystery animal called a llewyn. But what was it? Nothing seemed to fit, until 2006, when an animal bone, dating from around the same period, was found in the Kinsey Cave in northern England. Until this discovery, the lynx - a large spotted cat with tasselled ears - was presumed to have died out in Britain at least 6,000 years ago, before the inhabitants of these islands took up farming. But the 2006 find, together with three others in Yorkshire and Scotland, is compelling evidence that the lynx and the mysterious llewyn were in fact one and the same animal. If this is so, it would bring forward the tassel-eared cat's estimated extinction date by roughly 5,000 years."
   },
   {
     "id": 118,
@@ -1922,8 +2100,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "濕地為數百種物種創造生態位。",
       "questionZh": "濕地讓許多物種有了生態角色。",
-      "gloss": "niche（n. 生態位）含生物在環境中的角色。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "niche · n. 生態位",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "niches ≈ ecological roles",
+      "analysis": "濕地提供生態位，數百種可以概括成許多種。"
     }
   },
   {
@@ -1947,8 +2127,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "保護區提升附近水域的漁獲量。",
       "questionZh": "漁民在周邊海域捕到更多魚。",
-      "gloss": "boost（vt. 提高）和 more 表相同方向。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "boost · vt. 提高",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "boosted catches = caught more fish",
+      "analysis": "漁獲量增加，nearby 和 surrounding 描述同一範圍。"
     }
   },
   {
@@ -1972,8 +2154,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "沒有已知這種貓捕食人類的例子。",
       "questionZh": "研究者已記錄這種貓捕食人類的案例。",
-      "gloss": "instance（n. 事例）指已知紀錄，不能推出將來絕無可能。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "instance · n. 事例",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "no known instance = no documented case",
+      "analysis": "題幹聲稱已有紀錄，和原文明確衝突。不能延伸成永遠不可能。"
     }
   },
   {
@@ -1997,8 +2181,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "狍的數量激增。",
       "questionZh": "狍的數量迅速增長。",
-      "gloss": "explode（vi. 激增）描述數量。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "explode · vi. 激增",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "exploded = grew rapidly",
+      "analysis": "主語是數量，explode 指激增。"
     }
   },
   {
@@ -2022,8 +2208,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "這種動物對牲畜風險很小。",
       "questionZh": "它嚴重威脅農場動物。",
-      "gloss": "livestock（n. 牲畜）相同，程度相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "livestock · n. 牲畜",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "livestock = farm animals",
+      "analysis": "little risk 是風險很小，serious threat 是嚴重威脅。"
     }
   },
   {
@@ -2047,8 +2235,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "計畫與林地復育很契合。",
       "questionZh": "計畫與林地復育相衝突。",
-      "gloss": "marry well with（v. 契合）不表示結婚。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "marry well with · 動詞片語，與……契合（此處不表示結婚）\nconflict with · 動詞片語，與……衝突",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "marries well with = fits well with，conflicts with = clashes with",
+      "analysis": "原文說計畫和林地復育能配合，題幹說兩者衝突。兩句對同一關係作相反判斷，所以選 FALSE。"
     }
   },
   {
@@ -2072,8 +2262,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "歐洲已有數國重新引入猞猁，英國仍在考慮。",
       "questionZh": "英國將是歐洲第一個重新引入猞猁的國家。",
-      "gloss": "reintroduce（vt. 重新引入）。already 表已有先例，足以否定 first。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "reintroduce · vt. 重新引入",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "already reintroduced = brought back before now",
+      "analysis": "歐洲已有其他國家先做，英國不可能是第一個。"
     }
   },
   {
@@ -2097,8 +2289,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "自 2000 年起族群增至三倍。",
       "questionZh": "現在族群是當年的三倍。",
-      "gloss": "triple（vi. 增至三倍）表示終值。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "triple · vi. 增至三倍",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "tripled = grew to three times the original size",
+      "analysis": "增至三倍指終值，增加量為原數的兩倍。"
     }
   },
   {
@@ -2122,8 +2316,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "許多山丘已停止耕作。",
       "questionZh": "每一座山都長滿成熟森林。",
-      "gloss": "leave（v. 離開）未交代後續植被。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "leave · v. 離開",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "farming has left = farming has ceased",
+      "analysis": "停耕不保證長出成熟森林，many 也未交代全部山丘。"
     }
   },
   {
@@ -2147,8 +2343,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "保護這些動物比狩獵更賺錢。",
       "questionZh": "狩獵比保護更賺錢。",
-      "gloss": "lucrative（adj. 獲利豐厚的）要看比較方向。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "lucrative · adj. 獲利豐厚的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "more lucrative = earned more money",
+      "analysis": "保護比狩獵賺錢，題幹把比較雙方顛倒。"
     }
   },
   {
@@ -2172,8 +2370,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "至少有 60 隻存活。",
       "questionZh": "不足 60 隻存活。",
-      "gloss": "at least（至少）給出下限。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "at least · 副詞片語，至少",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "at least 60 = 60 or more",
+      "analysis": "至少含 60 本身，少於 60 與此範圍完全不重疊。"
     }
   },
   {
@@ -2197,8 +2397,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "研究者找到復甦的有力證據。",
       "questionZh": "復甦的證據有說服力。",
-      "gloss": "compelling（adj. 令人信服的）對應 convincing。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "compelling · adj. 令人信服的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "compelling = convincing",
+      "analysis": "兩者都肯定復育證據的說服力。"
     }
   },
   {
@@ -2222,8 +2424,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "島上缺乏大型捕食者。",
       "questionZh": "島上沒有大型捕食者。",
-      "gloss": "predator（n. 捕食者）和 prey（n. 獵物）角色相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "predator · n. 捕食者\nprey · n. 獵物",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "without large predators = no large predators",
+      "analysis": "兩句都只排除大型捕食者，未排除小型動物。"
     }
   },
   {
@@ -2247,8 +2451,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "計畫讓樹木自然回歸。",
       "questionZh": "計畫付錢給農民種樹。",
-      "gloss": "allow（vt. 允許）未說是否提供資助。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "allow · vt. 允許",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "allows trees to return = permits natural regrowth",
+      "analysis": "允許自然恢復沒有說是否資助農民種樹。"
     }
   },
   {
@@ -2272,8 +2478,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "生態系統包括物種及其變動的關係。",
       "questionZh": "生態系統只是物種清單。",
-      "gloss": "solely（adv. 僅僅）排除了關係。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "solely · adv. 僅僅",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "relationships = interactions",
+      "analysis": "原文明說還有物種間的關係，solely 把這一部分排除了。"
     }
   },
   {
@@ -2297,8 +2505,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "該政策危害之大無以復加。",
       "questionZh": "作者認為政策極具破壞性。",
-      "gloss": "否定加比較級表極高程度。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "damaging · adj. 有害的。could not be more damaging 表示危害極大。",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "could not be more damaging ≈ extremely harmful",
+      "analysis": "已經無法更有害，表示危害極大。否定作用在「還能更」。"
     }
   },
   {
@@ -2322,8 +2532,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "前景比以前稍微沒那麼糟。",
       "questionZh": "現在前景極佳。",
-      "gloss": "slightly（adv. 稍微）保留負面底色。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "slightly · adv. 稍微",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "slightly less awful = a little better but still bad",
+      "analysis": "只比以前稍好，仍然很差，與 excellent 相反。"
     }
   },
   {
@@ -2347,8 +2559,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "鹿大量啃食，損害幼樹。",
       "questionZh": "鹿因大量取食而損害樹苗。",
-      "gloss": "browsing（n. 啃食枝葉）在此與上網無關。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "browsing · n. 啃食枝葉",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "browsing by deer = deer feeding on young trees",
+      "analysis": "吃枝葉的是鹿，受損的是幼樹。"
     }
   },
   {
@@ -2372,8 +2586,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "巡護員把動物從密叢中趕出。",
       "questionZh": "動物被趕出藏身處。",
-      "gloss": "winkle out（v. 設法弄出來）對應被動句。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "winkle out · v. 設法弄出來",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "winkled out = drove out of hiding",
+      "analysis": "動物從受詞變成被動句主語，動作方向不變。"
     }
   },
   {
@@ -2397,8 +2613,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "種樹是領補貼的條件。",
       "questionZh": "補貼支付了全部種植成本。",
-      "gloss": "condition（n. 條件）無法說明金額。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "condition · n. 條件",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "condition = requirement",
+      "analysis": "領取補助的條件不能說明補助能否抵銷全部成本。"
     }
   },
   {
@@ -2422,8 +2640,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "在這裡看到河狸並不稀奇。",
       "questionZh": "在這裡看到河狸非常罕見。",
-      "gloss": "extraordinary（adj. 不尋常的）被 nothing 否定。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "extraordinary · adj. 不尋常的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "nothing extraordinary = quite ordinary",
+      "analysis": "nothing 否定不尋常，題幹卻強調極罕見。"
     }
   },
   {
@@ -2447,8 +2667,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "活動力求促成改變。",
       "questionZh": "活動旨在加速改變。",
-      "gloss": "catalyse（vt. 促成）與 seek to 只陳述目的。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "catalyse · vt. 促成",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "sought to catalyse = aimed to speed up",
+      "analysis": "兩邊都說目標，沒有宣稱目標已達成。"
     }
   },
   {
@@ -2540,8 +2762,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "工匠拋光石珠。",
       "questionZh": "珠子是石頭做的。",
-      "gloss": "stone（n. 石頭）作前置修飾語，表示材質。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "stone · n. 石頭",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "stone beads = beads made of stone",
+      "analysis": "stone 放在 beads 前交代材質。"
     }
   },
   {
@@ -2565,8 +2789,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "石頭製成的珠子被出口。",
       "questionZh": "所有出口珠子都在埃及製造。",
-      "gloss": "made of 指材質，made in 指產地。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "made of · 分詞片語，由……製成。made in · 分詞片語，在……製造。",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "made of = composed of，made in = manufactured in",
+      "analysis": "石頭是材質，出口紀錄沒有交代製造國。"
     }
   },
   {
@@ -2590,8 +2816,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "用於塗覆珠子的釉料呈藍色。",
       "questionZh": "用來給珠子上釉的釉料是藍色。",
-      "gloss": "used（過去分詞，被使用）修飾 glazes（n. 釉料）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "used · 過去分詞，被使用\nglazes · n. 釉料",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "glazes used for coating = glazes that were used to coat",
+      "analysis": "補回 that were，修飾的仍然是釉料。"
     }
   },
   {
@@ -2615,8 +2843,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "工人用玻璃塗覆石珠。",
       "questionZh": "玻璃珠外面覆著石頭。",
-      "gloss": "coat A with B（vt. 用 B 塗覆 A）。核心物件與外層互換。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "coat A with B · vt. 用 B 塗覆 A",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "coat A with B = cover A with B",
+      "analysis": "石珠是本體，玻璃在外層。題幹將兩種材料對調。"
     }
   },
   {
@@ -2640,8 +2870,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "歐文斯研發新機器。",
       "questionZh": "歐文斯自己出資製造機器。",
-      "gloss": "develop（vt. 研發）沒有交代資金來源。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "develop · vt. 研發",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "developed = created，financed = funded",
+      "analysis": "發明人和出資人可以不同，資金來源未知。"
     }
   },
   {
@@ -2665,8 +2897,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "李創立公司，後來聘請一名工程師。",
       "questionZh": "李是公司創辦人。",
-      "gloss": "found（vt. 創立）與 hire（vt. 聘用）分別對應不同角色。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "found · vt. 創立\nhire · vt. 聘用",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "founded = was the founder of",
+      "analysis": "先創立公司再聘人，創辦人是 Lee。"
     }
   },
   {
@@ -2690,8 +2924,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "熔化再生玻璃需要較少能量。",
       "questionZh": "工廠降低了工資。",
-      "gloss": "melt（v. 熔化）所需能量與薪資無關。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "melt · v. 熔化",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "less energy = a smaller amount of energy",
+      "analysis": "能源消耗與薪資是兩項不同的支出。"
     }
   },
   {
@@ -2715,8 +2951,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "與使用新原料相比，用回收玻璃製瓶可節省生產成本。",
       "questionZh": "回收玻璃瓶的生產成本比新原料瓶更高。",
-      "gloss": "save（vt. 節省）作用於 production costs（n. 生產成本），與 more expensive（adj. 更昂貴的）方向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "save · vt. 節省\nproduction costs · n. 生產成本\nmore expensive · adj. 更昂貴的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "saves production costs = costs less to produce",
+      "analysis": "同樣跟新原料比較，節省成本與更昂貴方向相反。"
     }
   },
   {
@@ -2740,8 +2978,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "早期人類使用名為黑曜石的天然玻璃。",
       "questionZh": "黑曜石是一種天然玻璃。",
-      "gloss": "called（過去分詞，名為）引出名稱。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "called · 過去分詞，名為",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "natural glass called obsidian = obsidian was natural glass",
+      "analysis": "called 引出玻璃的名稱。"
     }
   },
   {
@@ -2765,8 +3005,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "矛尖很鋒利。",
       "questionZh": "矛有尖端。",
-      "gloss": "tip（n. 尖端）在此指武器末端。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "tip · n. 尖端",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "sharp tips ≈ pointed ends",
+      "analysis": "兩句描述的是長矛的尖端。"
     }
   },
   {
@@ -2790,8 +3032,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "雜質使玻璃略帶綠色。",
       "questionZh": "玻璃因為沒有雜質才呈綠色。",
-      "gloss": "impurity（n. 雜質），free of 表不含。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "impurity · n. 雜質",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "impurities gave it a tint = impurities caused the colour",
+      "analysis": "原文因為含雜質而呈綠色，題幹說不含雜質。"
     }
   },
   {
@@ -2815,8 +3059,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "製作者嚴守製作方法。",
       "questionZh": "從未有外人發現這些方法。",
-      "gloss": "closely（adv. 嚴密地）說明保密強度，未保證成功。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "closely · adv. 嚴密地",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "guarded closely = kept under strict protection",
+      "analysis": "嚴密保護是行動，沒說是否有人成功發現祕密。"
     }
   },
   {
@@ -2840,8 +3086,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "製作者把鉛加進玻璃混合料。",
       "questionZh": "混合料中加入了鉛。",
-      "gloss": "lead（n. 鉛）是被加入的材料。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "lead · n. 鉛",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "added lead = lead was introduced",
+      "analysis": "加入的材料仍然是鉛。"
     }
   },
   {
@@ -2865,8 +3113,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "他們試圖防止玻璃混濁。",
       "questionZh": "方法完全消除了混濁。",
-      "gloss": "counter（vt. 抵制）受 tried 限定，目的不保證結果。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "counter · vt. 抵制",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "tried to counter = attempted to prevent",
+      "analysis": "嘗試改善不保證完全消除。"
     }
   },
   {
@@ -2890,8 +3140,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "廢稅之後產量上升。",
       "questionZh": "產量在廢稅之前上升。",
-      "gloss": "repeal（vt. 廢止）對應 abolish，時間相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "repeal · vt. 廢止",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "repealed = abolished",
+      "analysis": "稅被取消後產量上升，題幹卻說在取消以前。"
     }
   },
   {
@@ -2915,8 +3167,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "它是 1900 年可用的最快機器。",
       "questionZh": "它今天仍是最快的。",
-      "gloss": "available（adj. 可用的）受當時年份限制。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "available · adj. 可用的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "fastest available = fastest among those then available",
+      "analysis": "1900 年的排名不能證明今天仍居第一。"
     }
   },
   {
@@ -2940,8 +3194,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "公司向世界各地售出數百萬個瓶子。",
       "questionZh": "它生產全球大多數瓶子。",
-      "gloss": "worldwide（adv. 全球各地）不提供市場占比。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "worldwide · adv. 全球各地",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "worldwide = around the world",
+      "analysis": "銷售量不等於生產占比，也沒有全球總量。"
     }
   },
   {
@@ -2965,8 +3221,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "人們愈發關注環境破壞。",
       "questionZh": "人們更擔心環境受損。",
-      "gloss": "concern（n. 擔憂）和 worried（adj. 擔心的）詞性不同。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "concern · n. 擔憂\nworried · adj. 擔心的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "concern grew = became more worried",
+      "analysis": "名詞變為形容詞，擔憂程度都在上升。"
     }
   },
   {
@@ -2990,8 +3248,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "玻璃罐需求上升。",
       "questionZh": "人們需要的玻璃罐更少。",
-      "gloss": "demand（n. 需求）和 wanted 指向同一需求，方向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "demand · n. 需求",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "demand increased = more were wanted",
+      "analysis": "原文需求增加，題幹以 fewer 表示減少。"
     }
   },
   {
@@ -3015,8 +3275,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "最早的證據可追溯至公元前四千年。",
       "questionZh": "該證據可追溯到公元前四千年。",
-      "gloss": "date back to（v. 追溯到）改為被動形式。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "date back to · v. 追溯到",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "dates back to = can be traced back to",
+      "analysis": "時間都是公元前 4000 年。"
     }
   },
   {
@@ -3040,8 +3302,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "最初的玻璃以釉料形式存在。",
       "questionZh": "最早的玻璃以表面塗層形式出現。",
-      "gloss": "glaze（n. 釉料）指形成外層的材料。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "glaze · n. 釉料",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "took the form of glazes = appeared as a surface coating",
+      "analysis": "釉料塗在表面，兩句都交代早期玻璃的形式。"
     }
   },
   {
@@ -3065,8 +3329,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "這項技術普及了。",
       "questionZh": "發明者變富了。",
-      "gloss": "widespread（adj. 廣泛流傳的）描述技術。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "widespread · adj. 廣泛流傳的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "became widespread = spread widely",
+      "analysis": "技術傳播範圍沒有提供發明人的財務狀況。"
     }
   },
   {
@@ -3090,8 +3356,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "該鎮以玻璃器皿聞名。",
       "questionZh": "該鎮因玻璃製品出名。",
-      "gloss": "reputation（n. 名聲）對應 known for。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "reputation · n. 名聲",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "gained a reputation for = became known for",
+      "analysis": "出名的原因都是玻璃製品。"
     }
   },
   {
@@ -3115,8 +3383,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "這種新玻璃對科學家極有用。",
       "questionZh": "科學家認為它毫無用處。",
-      "gloss": "invaluable（adj. 極有價值的）與 useless 反義。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "invaluable · adj. 極有價值的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "invaluable = extremely valuable",
+      "analysis": "invaluable 是珍貴到難以估價，與 useless 相反。"
     }
   },
   {
@@ -3140,8 +3410,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "這項發明使光學鏡片得以生產。",
       "questionZh": "它使製造鏡片成為可能。",
-      "gloss": "enable（vt. 使能夠）只表可行性。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "enable · vt. 使能夠",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "enabled production = made it possible to manufacture",
+      "analysis": "兩句都表示具備製造能力，沒有增加產量條件。"
     }
   },
   {
@@ -3165,8 +3437,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "五月開始對玻璃徵稅。",
       "questionZh": "玻璃五月開始須繳稅。",
-      "gloss": "impose a tax on（v. 對…徵稅）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "impose a tax on · v. 對…徵稅",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "a tax was imposed on = became subject to a tax",
+      "analysis": "課稅對象及月份都相同。"
     }
   },
   {
@@ -3190,8 +3464,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "工廠與主要供應商失去聯繫。",
       "questionZh": "工廠始終能向該供應商取得供應。",
-      "gloss": "cut off from（v. 與…隔絕）和 retain access 衝突。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "cut off from · v. 與…隔絕",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "cut off from = lost access to",
+      "analysis": "中斷供應與一直保持聯繫不能同時成立。"
     }
   },
   {
@@ -3215,8 +3491,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "玻璃製造曾被視為一門手藝。",
       "questionZh": "如今仍只把它視為手藝。",
-      "gloss": "once（adv. 曾經）沒有交代現在。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "once · adv. 曾經",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "once = at one time",
+      "analysis": "過去的看法不能確定今天的分類，更沒有說僅此一種。"
     }
   },
   {
@@ -3240,8 +3518,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "創新對保持市占率至關重要。",
       "questionZh": "要維持市占率就需要創新。",
-      "gloss": "retain（vt. 保持）對應 maintain。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "retain · vt. 保持",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "essential = needed，retain = maintain",
+      "analysis": "兩句都把創新視為維持市場占有率的必要條件。"
     }
   },
   {
@@ -3265,8 +3545,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "重用罐子可避免它們進入掩埋場。",
       "questionZh": "重用罐子能防止它們被送去填埋。",
-      "gloss": "prevent A from doing（v. 防止 A 做某事）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "prevent A from doing · v. 防止 A 做某事",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "keep out of landfill = prevent from being sent to landfill",
+      "analysis": "prevent 後接 from doing，罐子是被運走的物件。"
     }
   },
   {
@@ -3290,8 +3572,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "回收減少開採石料的數量。",
       "questionZh": "回收增加採石需求。",
-      "gloss": "quarry（vt. 採石）對應 extract，方向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "quarry · vt. 採石",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "quarry stone = extract stone",
+      "analysis": "原文減少採石量，題幹說需求增加。"
     }
   },
   {
@@ -3315,8 +3599,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "捕獵讓動物數量下降。",
       "questionZh": "人類活動促成數量下降。",
-      "gloss": "hunting（n. 捕獵）屬於人類干預。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "hunting · n. 捕獵",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "hunting = a form of human activity，reduced numbers = decline",
+      "analysis": "捕獵是人類行為的一種，因此支持「人類活動是原因之一」。"
     }
   },
   {
@@ -3340,8 +3626,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "動物被送回原生島嶼。",
       "questionZh": "牠們被移離原鄉。",
-      "gloss": "native（adj. 原生的）和 return 表回歸。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "native · adj. 原生的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "returned to = taken back to",
+      "analysis": "送回原生島嶼，與從家園移走方向相反。"
     }
   },
   {
@@ -3365,7 +3653,17 @@ const paraphraseData = [
     "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組",
     "trap": "題型規則與題序",
     "gloss": "classify (vt. 分類) · disease (n. 疾病) · distribution (n. 分布)",
-    "choices": "A / B / C / D / E / F / G / H"
+    "choices": "A / B / C / D / E / F / G / H",
+    "sections": {
+      "A": "While many diseases that affect humans have been eradicated due to improvements in vaccinations and the availability of healthcare, there are still areas around the world where certain health issues are more prevalent. In a world that is far more globalised than ever before, people come into contact with one another through travel and living closer and closer to each other. As a result, super-viruses and other infections resistant to antibiotics are becoming more and more common.",
+      "B": "Geography can often play a very large role in the health concerns of certain populations. For instance, depending on where you live, you will not have the same health concerns as someone who lives in a different geographical region. Perhaps one of the most obvious examples of this idea is malaria-prone areas, which are usually tropical regions that foster a warm and damp environment in which the mosquitoes that can give people this disease can grow. Malaria is much less of a problem in high-altitude deserts, for instance.",
+      "C": "In some countries, geographical factors influence the health and well-being of the population in very obvious ways. In many large cities, the wind is not strong enough to clear the air of the massive amounts of smog and pollution that cause asthma, lung problems, eyesight issues and more in the people who live there. Part of the problem is, of course, the massive number of cars being driven, in addition to factories that run on coal power. The rapid industrialisation of some countries in recent years has also led to the cutting down of forests to allow for the expansion of big cities, which makes it even harder to fight the pollution with the fresh air that is produced by plants.",
+      "D": "It is in situations like these that the field of health geography comes into its own. It is an increasingly important area of study in a world where diseases like polio are re-emerging, respiratory diseases continue to spread, and malaria-prone areas are still fighting to find a better cure. Health geography is the combination of, on the one hand, knowledge regarding geography and methods used to analyse and interpret geographical information, and on the other, the study of health, diseases and healthcare practices around the world. The aim of this hybrid science is to create solutions for common geography-based health problems. While people will always be prone to illness, the study of how geography affects our health could lead to the eradication of certain illnesses, and the prevention of others in the future. By understanding why and how we get sick, we can change the way we treat illness and disease specific to certain geographical locations.",
+      "E": "The geography of disease and ill health analyses the frequency with which certain diseases appear in different parts of the world, and overlays the data with the geography of the region, to see if there could be a correlation between the two. Health geographers also study factors that could make certain individuals or a population more likely to be taken ill with a specific health concern or disease, as compared with the population of another area. Health geographers in this field are usually trained as healthcare workers, and have an understanding of basic epidemiology as it relates to the spread of diseases among the population.",
+      "F": "Researchers study the interactions between humans and their environment that could lead to illness (such as asthma in places with high levels of pollution) and work to create a clear way of categorising illnesses, diseases and epidemics into local and global scales. Health geographers can map the spread of illnesses and attempt to identify the reasons behind an increase or decrease in illnesses, as they work to find a way to halt the further spread or re-emergence of diseases in vulnerable populations.",
+      "G": "The second subcategory of health geography is the geography of healthcare provision. This group studies the availability (or lack thereof) of healthcare resources to individuals and populations around the world. In both developed and developing nations there is often a very large discrepancy between the options available to people in different social classes, income brackets, and levels of education. Individuals working in the area of the geography of healthcare provision attempt to assess the levels of healthcare in the area (for instance, it may be very difficult for people to get medical attention because there is a mountain between their village and the nearest hospital). These researchers are on the frontline of making recommendations regarding policy to international organisations, local government bodies and others.",
+      "H": "The field of health geography is often overlooked, but it constitutes a huge area of need in the fields of geography and healthcare. If we can understand how geography affects our health no matter where in the world we are located, we can better treat disease, prevent illness, and keep people safe and well."
+    }
   },
   {
     "id": 48,
@@ -3378,7 +3676,7 @@ const paraphraseData = [
     "source": "C12-T3-P2 Q18",
     "question": "a description of health geography as a mixture of different academic fields",
     "passage": "Health geography is the combination of, on the one hand, knowledge regarding geography and methods used to analyse and interpret geographical information, and on the other, the study of health, diseases and healthcare practices around the world.",
-    "analysis": "形近詞 · on the one hand 和 on the other 引出兩個學術領域，說明 mixture 如何構成。",
+    "analysis": "D 段用 on the one hand 和 on the other 列出兩個學科領域。前者是地理知識與分析方法，後者是健康和疾病研究。題幹要找的是兩者如何結合，只提到疾病分布的段落不夠。",
     "questionZh": "將健康地理學描述為多個學術領域的結合。",
     "passageZh": "健康地理學結合了地理知識與分析、解讀地理資訊的方法，以及對全球健康、疾病和醫療實踐的研究。",
     "pairs": "mixture ＝ combination；different academic fields → geography + the study of health",
@@ -3388,7 +3686,17 @@ const paraphraseData = [
     "rule": "選段落 A–H · NB 可重複選 · 找出支持題幹的詞組",
     "trap": "原詞與近義干擾",
     "gloss": "mixture (n. 結合體) · academic (adj. 學術的) · fields (n. pl. 領域)",
-    "choices": "A / B / C / D / E / F / G / H"
+    "choices": "A / B / C / D / E / F / G / H",
+    "sections": {
+      "A": "While many diseases that affect humans have been eradicated due to improvements in vaccinations and the availability of healthcare, there are still areas around the world where certain health issues are more prevalent. In a world that is far more globalised than ever before, people come into contact with one another through travel and living closer and closer to each other. As a result, super-viruses and other infections resistant to antibiotics are becoming more and more common.",
+      "B": "Geography can often play a very large role in the health concerns of certain populations. For instance, depending on where you live, you will not have the same health concerns as someone who lives in a different geographical region. Perhaps one of the most obvious examples of this idea is malaria-prone areas, which are usually tropical regions that foster a warm and damp environment in which the mosquitoes that can give people this disease can grow. Malaria is much less of a problem in high-altitude deserts, for instance.",
+      "C": "In some countries, geographical factors influence the health and well-being of the population in very obvious ways. In many large cities, the wind is not strong enough to clear the air of the massive amounts of smog and pollution that cause asthma, lung problems, eyesight issues and more in the people who live there. Part of the problem is, of course, the massive number of cars being driven, in addition to factories that run on coal power. The rapid industrialisation of some countries in recent years has also led to the cutting down of forests to allow for the expansion of big cities, which makes it even harder to fight the pollution with the fresh air that is produced by plants.",
+      "D": "It is in situations like these that the field of health geography comes into its own. It is an increasingly important area of study in a world where diseases like polio are re-emerging, respiratory diseases continue to spread, and malaria-prone areas are still fighting to find a better cure. Health geography is the combination of, on the one hand, knowledge regarding geography and methods used to analyse and interpret geographical information, and on the other, the study of health, diseases and healthcare practices around the world. The aim of this hybrid science is to create solutions for common geography-based health problems. While people will always be prone to illness, the study of how geography affects our health could lead to the eradication of certain illnesses, and the prevention of others in the future. By understanding why and how we get sick, we can change the way we treat illness and disease specific to certain geographical locations.",
+      "E": "The geography of disease and ill health analyses the frequency with which certain diseases appear in different parts of the world, and overlays the data with the geography of the region, to see if there could be a correlation between the two. Health geographers also study factors that could make certain individuals or a population more likely to be taken ill with a specific health concern or disease, as compared with the population of another area. Health geographers in this field are usually trained as healthcare workers, and have an understanding of basic epidemiology as it relates to the spread of diseases among the population.",
+      "F": "Researchers study the interactions between humans and their environment that could lead to illness (such as asthma in places with high levels of pollution) and work to create a clear way of categorising illnesses, diseases and epidemics into local and global scales. Health geographers can map the spread of illnesses and attempt to identify the reasons behind an increase or decrease in illnesses, as they work to find a way to halt the further spread or re-emergence of diseases in vulnerable populations.",
+      "G": "The second subcategory of health geography is the geography of healthcare provision. This group studies the availability (or lack thereof) of healthcare resources to individuals and populations around the world. In both developed and developing nations there is often a very large discrepancy between the options available to people in different social classes, income brackets, and levels of education. Individuals working in the area of the geography of healthcare provision attempt to assess the levels of healthcare in the area (for instance, it may be very difficult for people to get medical attention because there is a mountain between their village and the nearest hospital). These researchers are on the frontline of making recommendations regarding policy to international organisations, local government bodies and others.",
+      "H": "The field of health geography is often overlooked, but it constitutes a huge area of need in the fields of geography and healthcare. If we can understand how geography affects our health no matter where in the world we are located, we can better treat disease, prevent illness, and keep people safe and well."
+    }
   },
   {
     "id": 49,
@@ -3410,7 +3718,8 @@ const paraphraseData = [
     "number": "Q21",
     "rule": "ONE WORD ONLY · 從原文填 1 詞",
     "trap": "主體與對象",
-    "gloss": "contact (n. 接觸) · come into contact with (v. 接觸到)"
+    "gloss": "contact (n. 接觸) · come into contact with (v. 接觸到)",
+    "fullText": "While many diseases that affect humans have been eradicated due to improvements in vaccinations and the availability of healthcare, there are still areas around the world where certain health issues are more prevalent. In a world that is far more globalised than ever before, people come into contact with one another through travel and living closer and closer to each other. As a result, super-viruses and other infections resistant to antibiotics are becoming more and more common."
   },
   {
     "id": 50,
@@ -3477,8 +3786,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "只有部分疾病能消除。",
       "questionZh": "所有疾病都能根除。",
-      "gloss": "certain（限定詞，某些）限制範圍。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "certain · 限定詞，某些",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "eliminate = eradicate",
+      "analysis": "only certain 明確限定只有某些疾病，排除全部。"
     }
   },
   {
@@ -3502,8 +3813,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "偏遠地區的診所比城市少。",
       "questionZh": "短缺是低薪造成的。",
-      "gloss": "fewer（限定詞，較少）沒有說明原因。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "fewer · 限定詞，較少",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "fewer clinics = a smaller number of clinics",
+      "analysis": "只比較診所數量，沒有解釋薪資或成因。"
     }
   },
   {
@@ -3527,8 +3840,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "當地這種病例罕見。",
       "questionZh": "此疾病在當地很常見。",
-      "gloss": "rare（adj. 罕見的）與 frequently 方向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "rare · adj. 罕見的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "rare = uncommon",
+      "analysis": "罕見與頻繁的頻率相反。"
     }
   },
   {
@@ -3552,8 +3867,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "屏障阻止動物進入田地。",
       "questionZh": "動物被阻止進入田地。",
-      "gloss": "stop 和 prevent（vt. 阻止）都可接受詞加 from。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "stop / prevent · vt. 阻止",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "stopped A from entering = A was prevented from entering",
+      "analysis": "主動改被動，仍然表示動物未能進入。"
     }
   },
   {
@@ -3577,8 +3894,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "疾病消失多年後再度出現。",
       "questionZh": "疾病再次出現。",
-      "gloss": "re-emerge（vi. 再現）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "re-emerge · vi. 再現",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "re-emerged = appeared again",
+      "analysis": "re- 表示再度出現，對應中斷多年後重現。"
     }
   },
   {
@@ -3602,8 +3921,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "工廠靠煤運作。",
       "questionZh": "該廠用煤作燃料。",
-      "gloss": "plant（n. 工廠）和 run on（v. 靠…運轉）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "plant · n. 工廠\nrun on · v. 靠…運轉",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "runs on coal = uses coal as fuel",
+      "analysis": "這裡的 plant 是工廠，coal 是動力來源。"
     }
   },
   {
@@ -3671,7 +3992,8 @@ const paraphraseData = [
     "rule": "從 A–D 選一項",
     "choices": "A. Its aims were innovative.\nB. The approach was too simplistic.\nC. It produced some remarkably precise data.\nD. The technology used was unnecessarily complex.",
     "trap": "程度與評價",
-    "gloss": "straightforward (adj. 簡明的) · simplistic (adj. 過度簡化的) · precise (adj. 精確的)"
+    "gloss": "straightforward (adj. 簡明的) · simplistic (adj. 過度簡化的) · precise (adj. 精確的)",
+    "fullText": "A recent paper in Nature Neuroscience by a research team in Montreal, Canada, marks an important step in revealing the precise underpinnings of 'the potent pleasurable stimulus' that is music. Although the study involves plenty of fancy technology, including functional magnetic resonance imaging (fMRI) and ligand-based positron emission tomography (PET) scanning, the experiment itself was rather straightforward. After screening 217 individuals who responded to advertisements requesting people who experience 'chills' to instrumental music, the scientists narrowed down the subject pool to ten. They then asked the subjects to bring in their playlist of favourite songs—virtually every genre was represented, from techno to tango—and played them the music while their brain activity was monitored. Because the scientists were combining methodologies (PET and fMRI), they were able to obtain an impressively exact and detailed portrait of music in the brain. The first thing they discovered is that music triggers the production of dopamine—a chemical with a key role in setting people's moods—by the neurons (nerve cells) in both the dorsal and ventral regions of the brain. As these two regions have long been linked with the experience of pleasure, this finding isn't particularly surprising."
   },
   {
     "id": 61,
@@ -3763,7 +4085,8 @@ const paraphraseData = [
     "rule": "從 A–F 選一句補全題幹",
     "choices": "A. Our response to music depends on our initial emotional state.\nB. Neuron activity decreases if outcomes become predictable.\nC. Emotive music can bring to mind actual pictures and events.\nD. Experiences in our past can influence our emotional reaction to music.\nE. Emotive music delays giving listeners what they expect to hear.\nF. Neuron activity increases prior to key points in a musical piece.",
     "trap": "時間與方向",
-    "gloss": "hold off (v. 推遲) · repeat (vt. 重複) · uncertainty (n. 不確定性) · chord (n. 和弦)"
+    "gloss": "hold off (v. 推遲) · repeat (vt. 重複) · uncertainty (n. 不確定性) · chord (n. 和弦)",
+    "fullText": "To demonstrate this psychological principle, the musicologist Leonard Meyer, in his classic book Emotion and Meaning in Music (1956), analysed the 5th movement of Beethoven's String Quartet in C-sharp minor, Op. 131. Meyer wanted to show how music is defined by its flirtation with—but not submission to—our expectations of order. Meyer dissected 50 measures (bars) of the masterpiece, showing how Beethoven begins with the clear statement of a rhythmic and harmonic pattern and then, in an ingenious tonal dance, carefully holds off repeating it. What Beethoven does instead is suggest variations of the pattern. He wants to preserve an element of uncertainty in his music, making our brains beg for the one chord he refuses to give us. Beethoven saves that chord for the end."
   },
   {
     "id": 65,
@@ -3786,8 +4109,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "研究者透過廣告招募志願者。",
       "questionZh": "志願者參與有報酬。",
-      "gloss": "recruit（vt. 招募）沒有交代薪酬。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "recruit · vt. 招募",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "recruited = found participants",
+      "analysis": "volunteer 表自願參與，不能據此斷言是否收到研究酬金。"
     }
   },
   {
@@ -3811,8 +4136,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "音樂刺激神經元釋放某種化學物質。",
       "questionZh": "一種化學物質因音樂而釋放。",
-      "gloss": "release（vt. 釋放）主動轉被動。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "release · vt. 釋放",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "stimulated release = was released in response to",
+      "analysis": "主動轉被動，音樂仍是刺激來源。"
     }
   },
   {
@@ -3836,8 +4163,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "此反應與愉悅感有關。",
       "questionZh": "反應導致愉悅。",
-      "gloss": "associated（adj. 相關的）不足以確立因果。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "associated · adj. 相關的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "associated with = linked to",
+      "analysis": "相關性不足以證明反應造成快樂。"
     }
   },
   {
@@ -3861,8 +4190,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "聽眾期待獎勵時活動增加。",
       "questionZh": "獎勵到來前活動上升。",
-      "gloss": "anticipate（vt. 預期）發生在實際獲得之前。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "anticipate · vt. 預期",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "anticipated a reward = expected a reward in advance",
+      "analysis": "活動上升發生在期待階段，時間點在獎勵之前。"
     }
   },
   {
@@ -3886,8 +4217,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "研究測量反應有多強烈。",
       "questionZh": "研究測量反應強度。",
-      "gloss": "intense（adj. 強烈的）轉為 strength（n. 強度）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "intense · adj. 強烈的\nstrength · n. 強度",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "how intense = the strength of",
+      "analysis": "形容詞改成名詞，測量的仍是強度。"
     }
   },
   {
@@ -3911,8 +4244,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "研究團隊記錄神經元何時反應。",
       "questionZh": "團隊測了反應有多強。",
-      "gloss": "timing（n. 時點）不提供強度。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "timing · n. 時點",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "when = timing，how strong = intensity",
+      "analysis": "何時發生與有多強是不同的觀測內容。"
     }
   },
   {
@@ -3936,8 +4271,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "分析者檢視樂譜結構。",
       "questionZh": "分析者研究樂曲如何編排。",
-      "gloss": "score（n. 樂譜）在此不指分數。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "score · n. 樂譜",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "structure of the score ≈ how the music was organised",
+      "analysis": "score 在音樂語境指樂譜，structure 指組織方式。"
     }
   },
   {
@@ -3961,8 +4298,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "歌曲喚起童年畫面。",
       "questionZh": "歌曲令聽者想起童年。",
-      "gloss": "bring to mind（v. 使想起）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "bring to mind · v. 使想起",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "brought to mind = reminded someone of",
+      "analysis": "歌聲引發童年回憶，兩句主旨相同。"
     }
   },
   {
@@ -3986,8 +4325,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "等待越久，聽眾越興奮。",
       "questionZh": "等待越久，興奮感越低。",
-      "gloss": "delay（n. 延遲）相同，情緒走向相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "delay · n. 延遲",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "longer delays = as the wait grew",
+      "analysis": "等待變長時原文說更興奮，題幹說較不興奮。"
     }
   },
   {
@@ -4011,8 +4352,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "反應高峰先於獎勵。",
       "questionZh": "反應在獎勵之後達峰。",
-      "gloss": "precede（vt. 先於）和 after 順序相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "precede · vt. 先於",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "preceded = came before",
+      "analysis": "反應高峰先出現，題幹的 after 把先後顛倒了。"
     }
   },
   {
@@ -4036,7 +4379,18 @@ const paraphraseData = [
     "rule": "選段落 A–I · 找出支持題幹的詞組",
     "trap": "範圍與限定",
     "gloss": "co-operation (n. 合作) · collective (adj. 集體的)",
-    "choices": "A / B / C / D / E / F / G / H / I"
+    "choices": "A / B / C / D / E / F / G / H / I",
+    "sections": {
+      "A": "Two things distinguish food production from all other productive activities: first, every single person needs food each day and has a right to it; and second, it is hugely dependent on nature. These two unique aspects, one political, the other natural, make food production highly vulnerable and different from any other business. At the same time, cultural values are highly entrenched in food and agricultural systems worldwide.",
+      "B": "Farmers everywhere face major risks, including extreme weather, long-term climate change, and price volatility in input and product markets. However, smallholder farmers in developing countries must in addition deal with adverse environments, both natural, in terms of soil quality, rainfall, etc., and human, in terms of infrastructure, financial systems, markets, knowledge and technology. Counter-intuitively, hunger is prevalent among many smallholder farmers in the developing world.",
+      "C": "Participants in the online debate argued that our biggest challenge is to address the underlying causes of the agricultural system's inability to ensure sufficient food for all, and they identified as drivers of this problem our dependency on fossil fuels and unsupportive government policies.",
+      "D": "On the question of mitigating the risks farmers face, most essayists called for greater state intervention. In his essay, Kanayo F. Nwanze, President of the International Fund for Agricultural Development, argued that governments can significantly reduce risks for farmers by providing basic services like roads to get produce more efficiently to markets, or water and food storage facilities to reduce losses. Sophia Murphy, senior advisor to the Institute for Agriculture and Trade Policy, suggested that the procurement and holding of stocks by governments can also help mitigate wild swings in food prices by alleviating uncertainties about market supply.",
+      "E": "Shenggen Fan, Director General of the International Food Policy Research Institute, held up social safety nets and public welfare programmes in Ethiopia, Brazil and Mexico as valuable ways to address poverty among farming families and reduce their vulnerability to agriculture shocks. However, some commentators responded that cash transfers to poor families do not necessarily translate into increased food security, as these programmes do not always strengthen food production or raise incomes. Regarding state subsidies for agriculture, Rokeya Kabir, Executive Director of Bangladesh Nari Progati Sangha, commented in her essay that these 'have not compensated for the stranglehold exercised by private traders. In fact, studies show that sixty percent of beneficiaries of subsidies are not poor, but rich landowners and non-farmer traders.'",
+      "F": "Nwanze, Murphy and Fan argued that private risk management tools, like private insurance, commodity futures markets, and rural finance can help small-scale producers mitigate risk and allow for investment in improvements. Kabir warned that financial support schemes often encourage the adoption of high-input agricultural practices, which in the medium term may raise production costs beyond the value of their harvests. Murphy noted that when futures markets become excessively financialised they can contribute to short-term price volatility, which increases farmers' food insecurity. Many participants and commentators emphasised that greater transparency in markets is needed to mitigate the impact of volatility, and make evident whether adequate stocks and supplies are available. Others contended that agribusiness companies should be held responsible for paying for negative side effects.",
+      "G": "Many essayists mentioned climate change and its consequences for small-scale agriculture. Fan explained that 'in addition to reducing crop yields, climate change increases the magnitude and the frequency of extreme weather events, which increase smallholder vulnerability.' The growing unpredictability of weather patterns increases farmers' difficulty in managing weather-related risks. According to this author, one solution would be to develop crop varieties that are more resilient to new climate trends and extreme weather patterns. Accordingly, Pat Mooney, co-founder and executive director of the ETC Group, suggested that 'if we are to survive climate change, we must adopt policies that let peasants diversify the plant and animal species and varieties/breeds that make up our menus.'",
+      "H": "Some participating authors and commentators argued in favour of community-based and autonomous risk management strategies through collective action groups, co-operatives or producers' groups. Such groups enhance market opportunities for small-scale producers, reduce marketing costs and synchronise buying and selling with seasonal price conditions. According to Murphy, 'collective action offers an important way for farmers to strengthen their political and economic bargaining power, and to reduce their business risks.' One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment. Others, like Marcel Vernooij and Marcel Beukeboom, suggested that in order to 'apply what we already know', all stakeholders, including business, government, scientists and civil society, must work together, starting at the beginning of the value chain.",
+      "I": "Some participants explained that market price volatility is often worsened by the presence of intermediary purchasers who, taking advantage of farmers' vulnerability, dictate prices. One commentator suggested farmers can gain greater control over prices and minimise price volatility by selling directly to consumers. Similarly, Sonali Bisht, founder and advisor to the Institute of Himalayan Environmental Research and Education (INHERE), India, wrote that community-supported agriculture, where consumers invest in local farmers by subscription and guarantee producers a fair price, is a risk-sharing model worth more attention. Direct food distribution systems not only encourage small-scale agriculture but also give consumers more control over the food they consume, she wrote.\n\n* The personal names in the next refer to the authors of written contributions to the online debate."
+    }
   },
   {
     "id": 2,
@@ -4105,7 +4459,8 @@ const paraphraseData = [
     "rule": "從 A–E 選兩項",
     "choices": "A. lack of demand for locally produced food\nB. lack of irrigation programmes\nC. being unable to get insurance\nD. the effects of changing weather patterns\nE. having to sell their goods to intermediary buyers",
     "trap": "原詞與近義干擾",
-    "gloss": "smallholders (n. pl. 小農) · farms (n. pl. 農場)"
+    "gloss": "smallholders (n. pl. 小農) · farms (n. pl. 農場)",
+    "fullText": "Many essayists mentioned climate change and its consequences for small-scale agriculture. Fan explained that 'in addition to reducing crop yields, climate change increases the magnitude and the frequency of extreme weather events, which increase smallholder vulnerability.' The growing unpredictability of weather patterns increases farmers' difficulty in managing weather-related risks. According to this author, one solution would be to develop crop varieties that are more resilient to new climate trends and extreme weather patterns. Accordingly, Pat Mooney, co-founder and executive director of the ETC Group, suggested that 'if we are to survive climate change, we must adopt policies that let peasants diversify the plant and animal species and varieties/breeds that make up our menus.'\n\nSome participating authors and commentators argued in favour of community-based and autonomous risk management strategies through collective action groups, co-operatives or producers' groups. Such groups enhance market opportunities for small-scale producers, reduce marketing costs and synchronise buying and selling with seasonal price conditions. According to Murphy, 'collective action offers an important way for farmers to strengthen their political and economic bargaining power, and to reduce their business risks.' One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment. Others, like Marcel Vernooij and Marcel Beukeboom, suggested that in order to 'apply what we already know', all stakeholders, including business, government, scientists and civil society, must work together, starting at the beginning of the value chain.\n\nSome participants explained that market price volatility is often worsened by the presence of intermediary purchasers who, taking advantage of farmers' vulnerability, dictate prices. One commentator suggested farmers can gain greater control over prices and minimise price volatility by selling directly to consumers. Similarly, Sonali Bisht, founder and advisor to the Institute of Himalayan Environmental Research and Education (INHERE), India, wrote that community-supported agriculture, where consumers invest in local farmers by subscription and guarantee producers a fair price, is a risk-sharing model worth more attention. Direct food distribution systems not only encourage small-scale agriculture but also give consumers more control over the food they consume, she wrote."
   },
   {
     "id": 5,
@@ -4128,7 +4483,8 @@ const paraphraseData = [
     "rule": "從 A–E 選兩項",
     "choices": "A. reducing the size of food stocks\nB. attempting to ensure that prices rise at certain times of the year\nC. organising co-operation between a wide range of interested parties\nD. encouraging consumers to take a financial stake in farming\nE. making customers aware of the reasons for changing food prices",
     "trap": "原詞與近義干擾",
-    "gloss": "stakeholder (n. 利害關係人) · interested parties (n. pl. 相關各方)"
+    "gloss": "stakeholder (n. 利害關係人) · interested parties (n. pl. 相關各方)",
+    "fullText": "Some participating authors and commentators argued in favour of community-based and autonomous risk management strategies through collective action groups, co-operatives or producers' groups. Such groups enhance market opportunities for small-scale producers, reduce marketing costs and synchronise buying and selling with seasonal price conditions. According to Murphy, 'collective action offers an important way for farmers to strengthen their political and economic bargaining power, and to reduce their business risks.' One commentator, Giel Ton, warned that collective action does not come as a free good. It takes time, effort and money to organise, build trust and to experiment. Others, like Marcel Vernooij and Marcel Beukeboom, suggested that in order to 'apply what we already know', all stakeholders, including business, government, scientists and civil society, must work together, starting at the beginning of the value chain.\n\nSome participants explained that market price volatility is often worsened by the presence of intermediary purchasers who, taking advantage of farmers' vulnerability, dictate prices. One commentator suggested farmers can gain greater control over prices and minimise price volatility by selling directly to consumers. Similarly, Sonali Bisht, founder and advisor to the Institute of Himalayan Environmental Research and Education (INHERE), India, wrote that community-supported agriculture, where consumers invest in local farmers by subscription and guarantee producers a fair price, is a risk-sharing model worth more attention. Direct food distribution systems not only encourage small-scale agriculture but also give consumers more control over the food they consume, she wrote."
   },
   {
     "id": 6,
@@ -4151,8 +4507,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "數個利害關係團體出席。",
       "questionZh": "所有相關方都出席。",
-      "gloss": "several（限定詞，數個）未說是否涵蓋全部。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "several · 限定詞，數個",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "stakeholder groups ≈ groups of interested parties",
+      "analysis": "只知道有幾個群體出席，沒有說其他人缺席或全部出席。"
     }
   },
   {
@@ -4176,8 +4534,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "市價劇烈波動。",
       "questionZh": "價格保持穩定。",
-      "gloss": "fluctuate（vi. 波動）對應 volatility（n. 波動性）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "fluctuate · vi. 波動\nvolatility · n. 波動性",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "fluctuated sharply = varied considerably",
+      "analysis": "劇烈變動與保持平穩互相矛盾。"
     }
   },
   {
@@ -4201,7 +4561,8 @@ const paraphraseData = [
     "rule": "從 i–viii 選一個標題",
     "choices": "i. Different accounts of the same journey\nii. Bingham gains support\niii. A common belief\niv. The aim of the trip\nv. A dramatic description\nvi. A new route\nvii. Bingham publishes his theory\nviii. Bingham's lack of enthusiasm",
     "trap": "主旨與例證",
-    "gloss": "accounts (n. pl. 記述) · journey (n. 旅程)"
+    "gloss": "accounts (n. pl. 記述) · journey (n. 旅程)",
+    "fullText": "We should remember, however, that Lost City of the Incas is a work of hindsight, not written until 1948, many years after his journey. His journal entries of the time reveal a much more gradual appreciation of his achievement. He spent the afternoon at the ruins noting down the dimensions of some of the buildings, then descended and rejoined his companions, to whom he seems to have said little about his discovery. At this stage, Bingham didn't realise the extent or the importance of the site, nor did he realise what use he could make of the discovery."
   },
   {
     "id": 9,
@@ -4224,7 +4585,8 @@ const paraphraseData = [
     "rule": "從 i–viii 選一個標題",
     "choices": "i. Different accounts of the same journey\nii. Bingham gains support\niii. A common belief\niv. The aim of the trip\nv. A dramatic description\nvi. A new route\nvii. Bingham publishes his theory\nviii. Bingham's lack of enthusiasm",
     "trap": "主旨與例證",
-    "gloss": "publishes (v. 發表) · theory (n. 理論)"
+    "gloss": "publishes (v. 發表) · theory (n. 理論)",
+    "fullText": "However, soon after returning it occurred to him that he could make a name for himself from this discovery. When he came to write the National Geographic magazine article that broke the story to the world in April 1913, he knew he had to produce a big idea. He wondered whether it could have been the birthplace of the very first Inca, Manco the Great, and whether it could also have been what chroniclers described as 'the last city of the Incas'. This term refers to Vilcabamba, the settlement where the Incas had fled from Spanish invaders in the 1530s. Bingham made desperate attempts to prove this belief for nearly 40 years. Sadly, his vision of the site as both the beginning and end of the Inca civilisation, while a magnificent one, is inaccurate. We now know that Vilcabamba actually lies 65 kilometres away in the depths of the jungle."
   },
   {
     "id": 10,
@@ -4247,7 +4609,8 @@ const paraphraseData = [
     "rule": "從 i–viii 選一個標題",
     "choices": "i. Different accounts of the same journey\nii. Bingham gains support\niii. A common belief\niv. The aim of the trip\nv. A dramatic description\nvi. A new route\nvii. Bingham publishes his theory\nviii. Bingham's lack of enthusiasm",
     "trap": "主體與對象",
-    "gloss": "common (adj. 普遍的) · belief (n. 看法、信念) · gain acceptance (v. 獲認同)"
+    "gloss": "common (adj. 普遍的) · belief (n. 看法、信念) · gain acceptance (v. 獲認同)",
+    "fullText": "One question that has perplexed visitors, historians and archaeologists alike ever since Bingham, is why the site seems to have been abandoned before the Spanish Conquest. There are no references to it by any of the Spanish chroniclers - and if they had known of its existence so close to Cusco they would certainly have come in search of gold. An idea which has gained wide acceptance over the past few years is that Machu Picchu was a moya, a country estate built by an Inca emperor to escape the cold winters of Cusco, where the elite could enjoy monumental architecture and spectacular views. Furthermore, the particular architecture of Machu Picchu suggests that it was constructed at the time of the greatest of all the Incas, the emperor Pachacuti (c. 1438-71). By custom, Pachacuti's descendants built other similar estates for their own use, and so Machu Picchu would have been abandoned after his death, some 50 years before the Spanish Conquest."
   },
   {
     "id": 11,
@@ -4315,8 +4678,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "探險者旅行多年後才寫下記述。",
       "questionZh": "文章是回顧性記述。",
-      "gloss": "retrospective（adj. 回顧性的）由時間判斷。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "retrospective · adj. 回顧性的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "years after the trip → retrospective",
+      "analysis": "事隔多年才回頭記述旅程，符合回顧性的定義。"
     }
   },
   {
@@ -4340,8 +4705,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "理論獲廣泛接受。",
       "questionZh": "觀點變得廣受認同。",
-      "gloss": "acceptance（n. 認同）不代表已被證實。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "acceptance · n. 認同",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "gained wide acceptance = came to be widely held",
+      "analysis": "都說許多人接受該理論，沒有聲稱理論已獲證明。"
     }
   },
   {
@@ -4365,8 +4732,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "探險者公布發現。",
       "questionZh": "他把發現保密。",
-      "gloss": "make public（v. 公開）和 keep secret 相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "make public · v. 公開",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "made public = disclosed",
+      "analysis": "公開發現與保守祕密正好相反。"
     }
   },
   {
@@ -4481,7 +4850,16 @@ const paraphraseData = [
     "rule": "選段落 A–G · 找出支持題幹的詞組",
     "trap": "範圍與限定",
     "gloss": "before (conj. 在…之前) · speak (vi. 說話)",
-    "choices": "A / B / C / D / E / F / G"
+    "choices": "A / B / C / D / E / F / G",
+    "sections": {
+      "A": "According to the latest figures, the majority of the world's population is now bilingual or multilingual, having grown up speaking two or more languages. In the past, such children were considered to be at a disadvantage compared with their monolingual peers. Over the past few decades, however, technological advances have allowed researchers to look more deeply at how bilingualism interacts with and changes the cognitive and neurological systems, thereby identifying several clear benefits of being bilingual.",
+      "B": "Research shows that when a bilingual person uses one language, the other is active at the same time. When we hear a word, we don't hear the entire word all at once: the sounds arrive in sequential order. Long before the word is finished, the brain's language system begins to guess what that word might be. If you hear 'can', you will likely activate words like 'candy' and 'candle' as well, at least during the earlier stages of word recognition. For bilingual people, this activation is not limited to a single language; auditory input activates corresponding words regardless of the language to which they belong. Some of the most compelling evidence for this phenomenon, called 'language co-activation', comes from studying eye movements. A Russian-English bilingual asked to 'pick up a marker' from a set of objects would look more at a stamp than someone who doesn't know Russian, because the Russian word for 'stamp', marka, sounds like the English word he or she heard, 'marker'. In cases like this, language co-activation occurs because what the listener hears could map onto words in either language.",
+      "C": "Having to deal with this persistent linguistic competition can result in difficulties, however. For instance, knowing more than one language can cause speakers to name pictures more slowly, and can increase 'tip-of-the-tongue states', when you can almost, but not quite, bring a word to mind. As a result, the constant juggling of two languages creates a need to control how much a person accesses a language at any given time. For this reason, bilingual people often perform better on tasks that require conflict management. In the classic Stroop Task, people see a word and are asked to name the colour of the word's font. When the colour and the word match (i.e., the word 'red' printed in red), people correctly name the colour more quickly than when the colour and the word don't match (i.e., the word 'red' printed in blue). This occurs because the word itself ('red') and its font colour (blue) conflict. Bilingual people often excel at tasks such as this, which tap into the ability to ignore competing perceptual information and focus on the relevant aspects of the input. Bilinguals are also better at switching between two tasks; for example, when bilinguals have to switch from categorizing objects by colour (red or green) to categorizing them by shape (circle or triangle), they do so more quickly than monolingual people, reflecting better cognitive control when having to make rapid changes of strategy.",
+      "D": "It also seems that the neurological roots of the bilingual advantage extend to brain areas more traditionally associated with sensory processing. When monolingual and bilingual adolescents listen to simple speech sounds without any intervening background noise, they show highly similar brain stem responses. When researchers play the same sound to both groups in the presence of background noise, however, the bilingual listeners' neural response is considerably larger, reflecting better encoding of the sound's fundamental frequency, a feature of sound closely related to pitch perception.",
+      "E": "Such improvements in cognitive and sensory processing may help a bilingual person to process information in the environment, and help explain why bilingual adults acquire a third language better than monolingual adults master a second language. This advantage may be rooted in the skill of focusing on information about the new language while reducing interference from the languages they already know.",
+      "F": "Research also indicates that bilingual experience may help to keep the cognitive mechanisms sharp by recruiting alternate brain networks to compensate for those that become damaged during aging. Older bilinguals enjoy improved memory relative to monolingual people, which can lead to real-world health benefits. In a study of over 200 patients with Alzheimer's disease, a degenerative brain disease, bilingual patients reported showing initial symptoms of the disease an average of five years later than monolingual patients. In a follow-up study, researchers compared the brains of bilingual and monolingual patients matched on the severity of Alzheimer's symptoms. Surprisingly, the bilinguals' brains had more physical signs of disease than their monolingual counterparts, even though their outward behaviour and abilities were the same. If the brain is an engine, bilingualism may help it to go farther on the same amount of fuel.",
+      "G": "Furthermore, the benefits associated with bilingual experience seem to start very early. In one study, researchers taught seven-month-old babies growing up in monolingual or bilingual homes that when they heard a tinkling sound, a puppet appeared on one side of a screen. Halfway through the study, the puppet began appearing on the opposite side of the screen. In order to get a reward, the infants had to adjust the rule they'd learned; only the bilingual babies were able to successfully learn the new rule. This suggests that for very young children, as well as for older people, navigating a multilingual environment imparts advantages that transfer far beyond language."
+    }
   },
   {
     "id": 21,
@@ -4504,7 +4882,16 @@ const paraphraseData = [
     "rule": "選段落 A–G · 找出支持題幹的詞組",
     "trap": "題型規則與題序",
     "gloss": "process (vt. 處理) · sound (n. 聲音)",
-    "choices": "A / B / C / D / E / F / G"
+    "choices": "A / B / C / D / E / F / G",
+    "sections": {
+      "A": "According to the latest figures, the majority of the world's population is now bilingual or multilingual, having grown up speaking two or more languages. In the past, such children were considered to be at a disadvantage compared with their monolingual peers. Over the past few decades, however, technological advances have allowed researchers to look more deeply at how bilingualism interacts with and changes the cognitive and neurological systems, thereby identifying several clear benefits of being bilingual.",
+      "B": "Research shows that when a bilingual person uses one language, the other is active at the same time. When we hear a word, we don't hear the entire word all at once: the sounds arrive in sequential order. Long before the word is finished, the brain's language system begins to guess what that word might be. If you hear 'can', you will likely activate words like 'candy' and 'candle' as well, at least during the earlier stages of word recognition. For bilingual people, this activation is not limited to a single language; auditory input activates corresponding words regardless of the language to which they belong. Some of the most compelling evidence for this phenomenon, called 'language co-activation', comes from studying eye movements. A Russian-English bilingual asked to 'pick up a marker' from a set of objects would look more at a stamp than someone who doesn't know Russian, because the Russian word for 'stamp', marka, sounds like the English word he or she heard, 'marker'. In cases like this, language co-activation occurs because what the listener hears could map onto words in either language.",
+      "C": "Having to deal with this persistent linguistic competition can result in difficulties, however. For instance, knowing more than one language can cause speakers to name pictures more slowly, and can increase 'tip-of-the-tongue states', when you can almost, but not quite, bring a word to mind. As a result, the constant juggling of two languages creates a need to control how much a person accesses a language at any given time. For this reason, bilingual people often perform better on tasks that require conflict management. In the classic Stroop Task, people see a word and are asked to name the colour of the word's font. When the colour and the word match (i.e., the word 'red' printed in red), people correctly name the colour more quickly than when the colour and the word don't match (i.e., the word 'red' printed in blue). This occurs because the word itself ('red') and its font colour (blue) conflict. Bilingual people often excel at tasks such as this, which tap into the ability to ignore competing perceptual information and focus on the relevant aspects of the input. Bilinguals are also better at switching between two tasks; for example, when bilinguals have to switch from categorizing objects by colour (red or green) to categorizing them by shape (circle or triangle), they do so more quickly than monolingual people, reflecting better cognitive control when having to make rapid changes of strategy.",
+      "D": "It also seems that the neurological roots of the bilingual advantage extend to brain areas more traditionally associated with sensory processing. When monolingual and bilingual adolescents listen to simple speech sounds without any intervening background noise, they show highly similar brain stem responses. When researchers play the same sound to both groups in the presence of background noise, however, the bilingual listeners' neural response is considerably larger, reflecting better encoding of the sound's fundamental frequency, a feature of sound closely related to pitch perception.",
+      "E": "Such improvements in cognitive and sensory processing may help a bilingual person to process information in the environment, and help explain why bilingual adults acquire a third language better than monolingual adults master a second language. This advantage may be rooted in the skill of focusing on information about the new language while reducing interference from the languages they already know.",
+      "F": "Research also indicates that bilingual experience may help to keep the cognitive mechanisms sharp by recruiting alternate brain networks to compensate for those that become damaged during aging. Older bilinguals enjoy improved memory relative to monolingual people, which can lead to real-world health benefits. In a study of over 200 patients with Alzheimer's disease, a degenerative brain disease, bilingual patients reported showing initial symptoms of the disease an average of five years later than monolingual patients. In a follow-up study, researchers compared the brains of bilingual and monolingual patients matched on the severity of Alzheimer's symptoms. Surprisingly, the bilinguals' brains had more physical signs of disease than their monolingual counterparts, even though their outward behaviour and abilities were the same. If the brain is an engine, bilingualism may help it to go farther on the same amount of fuel.",
+      "G": "Furthermore, the benefits associated with bilingual experience seem to start very early. In one study, researchers taught seven-month-old babies growing up in monolingual or bilingual homes that when they heard a tinkling sound, a puppet appeared on one side of a screen. Halfway through the study, the puppet began appearing on the opposite side of the screen. In order to get a reward, the infants had to adjust the rule they'd learned; only the bilingual babies were able to successfully learn the new rule. This suggests that for very young children, as well as for older people, navigating a multilingual environment imparts advantages that transfer far beyond language."
+    }
   },
   {
     "id": 22,
@@ -4527,7 +4914,16 @@ const paraphraseData = [
     "rule": "選段落 A–G · 找出支持題幹的詞組",
     "trap": "主旨與例證",
     "gloss": "negative (adj. 負面的) · consequence (n. 後果)",
-    "choices": "A / B / C / D / E / F / G"
+    "choices": "A / B / C / D / E / F / G",
+    "sections": {
+      "A": "According to the latest figures, the majority of the world's population is now bilingual or multilingual, having grown up speaking two or more languages. In the past, such children were considered to be at a disadvantage compared with their monolingual peers. Over the past few decades, however, technological advances have allowed researchers to look more deeply at how bilingualism interacts with and changes the cognitive and neurological systems, thereby identifying several clear benefits of being bilingual.",
+      "B": "Research shows that when a bilingual person uses one language, the other is active at the same time. When we hear a word, we don't hear the entire word all at once: the sounds arrive in sequential order. Long before the word is finished, the brain's language system begins to guess what that word might be. If you hear 'can', you will likely activate words like 'candy' and 'candle' as well, at least during the earlier stages of word recognition. For bilingual people, this activation is not limited to a single language; auditory input activates corresponding words regardless of the language to which they belong. Some of the most compelling evidence for this phenomenon, called 'language co-activation', comes from studying eye movements. A Russian-English bilingual asked to 'pick up a marker' from a set of objects would look more at a stamp than someone who doesn't know Russian, because the Russian word for 'stamp', marka, sounds like the English word he or she heard, 'marker'. In cases like this, language co-activation occurs because what the listener hears could map onto words in either language.",
+      "C": "Having to deal with this persistent linguistic competition can result in difficulties, however. For instance, knowing more than one language can cause speakers to name pictures more slowly, and can increase 'tip-of-the-tongue states', when you can almost, but not quite, bring a word to mind. As a result, the constant juggling of two languages creates a need to control how much a person accesses a language at any given time. For this reason, bilingual people often perform better on tasks that require conflict management. In the classic Stroop Task, people see a word and are asked to name the colour of the word's font. When the colour and the word match (i.e., the word 'red' printed in red), people correctly name the colour more quickly than when the colour and the word don't match (i.e., the word 'red' printed in blue). This occurs because the word itself ('red') and its font colour (blue) conflict. Bilingual people often excel at tasks such as this, which tap into the ability to ignore competing perceptual information and focus on the relevant aspects of the input. Bilinguals are also better at switching between two tasks; for example, when bilinguals have to switch from categorizing objects by colour (red or green) to categorizing them by shape (circle or triangle), they do so more quickly than monolingual people, reflecting better cognitive control when having to make rapid changes of strategy.",
+      "D": "It also seems that the neurological roots of the bilingual advantage extend to brain areas more traditionally associated with sensory processing. When monolingual and bilingual adolescents listen to simple speech sounds without any intervening background noise, they show highly similar brain stem responses. When researchers play the same sound to both groups in the presence of background noise, however, the bilingual listeners' neural response is considerably larger, reflecting better encoding of the sound's fundamental frequency, a feature of sound closely related to pitch perception.",
+      "E": "Such improvements in cognitive and sensory processing may help a bilingual person to process information in the environment, and help explain why bilingual adults acquire a third language better than monolingual adults master a second language. This advantage may be rooted in the skill of focusing on information about the new language while reducing interference from the languages they already know.",
+      "F": "Research also indicates that bilingual experience may help to keep the cognitive mechanisms sharp by recruiting alternate brain networks to compensate for those that become damaged during aging. Older bilinguals enjoy improved memory relative to monolingual people, which can lead to real-world health benefits. In a study of over 200 patients with Alzheimer's disease, a degenerative brain disease, bilingual patients reported showing initial symptoms of the disease an average of five years later than monolingual patients. In a follow-up study, researchers compared the brains of bilingual and monolingual patients matched on the severity of Alzheimer's symptoms. Surprisingly, the bilinguals' brains had more physical signs of disease than their monolingual counterparts, even though their outward behaviour and abilities were the same. If the brain is an engine, bilingualism may help it to go farther on the same amount of fuel.",
+      "G": "Furthermore, the benefits associated with bilingual experience seem to start very early. In one study, researchers taught seven-month-old babies growing up in monolingual or bilingual homes that when they heard a tinkling sound, a puppet appeared on one side of a screen. Halfway through the study, the puppet began appearing on the opposite side of the screen. In order to get a reward, the infants had to adjust the rule they'd learned; only the bilingual babies were able to successfully learn the new rule. This suggests that for very young children, as well as for older people, navigating a multilingual environment imparts advantages that transfer far beyond language."
+    }
   },
   {
     "id": 23,
@@ -4550,8 +4946,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "變化造成嚴重困難。",
       "questionZh": "變化帶來負面後果。",
-      "gloss": "consequence（n. 後果）由 difficulties 判負面。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "consequence · n. 後果",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "serious difficulties → negative consequences",
+      "analysis": "嚴重困難是負面後果的具體例子。"
     }
   },
   {
@@ -4575,8 +4973,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "用同量燃料新車跑得更遠。",
       "questionZh": "新車更省油。",
-      "gloss": "efficient（adj. 高效的）須比較相同投入。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "efficient · adj. 高效的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "farther on the same fuel = more fuel-efficient",
+      "analysis": "燃料用量相同，行駛更遠，足以比較效率。"
     }
   },
   {
@@ -4600,8 +5000,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "嬰兒在會說話前辨認聲音。",
       "questionZh": "他們先會說話才辨認聲音。",
-      "gloss": "before（連詞，在…之前）兩端事件互換。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "before · 連詞，在…之前",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "before speaking = prior to learning to speak",
+      "analysis": "先辨音再說話，題幹將兩個事件顛倒。"
     }
   },
   {
@@ -4625,7 +5027,8 @@ const paraphraseData = [
     "rule": "TRUE / FALSE / NOT GIVEN",
     "trap": "比較維度",
     "gloss": "bark (n. [U] 樹皮) · thick (adj. 厚的) · thickest (adj. 最高級，最厚的) · up to (prep. 最高可達) · thickness (n. 厚度)",
-    "choices": "TRUE / FALSE / NOT GIVEN"
+    "choices": "TRUE / FALSE / NOT GIVEN",
+    "fullText": "Cork - the thick bark of the cork oak tree (Quercus suber) - is a remarkable material. It is tough, elastic, buoyant, and fire-resistant, and suitable for a wide range of purposes. It has also been used for millennia: the ancient Egyptians sealed their sarcophagi (stone coffins) with cork, while the ancient Greeks and Romans used it for anything from beehives to sandals.\n\nAnd the cork oak itself is an extraordinary tree. Its bark grows up to 20 cm in thickness, insulating the tree like a coat wrapped around the trunk and branches and keeping the inside at a constant 20°C all year round. Developed most probably as a defence against forest fires, the bark of the cork oak has a particular cellular structure - with about 40 million cells per cubic centimetre - that technology has never succeeded in replicating. The cells are filled with air, which is why cork is so buoyant. It also has an elasticity that means you can squash it and watch it spring back to its original size and shape when you release the pressure."
   },
   {
     "id": 27,
@@ -4670,7 +5073,8 @@ const paraphraseData = [
     "number": "Q6",
     "rule": "ONE WORD ONLY · 從原文填 1 詞",
     "trap": "主被動與修飾",
-    "gloss": "affect (vt. 影響) · spoil (vt. 破壞) · taste (n. 味道)"
+    "gloss": "affect (vt. 影響) · spoil (vt. 破壞) · taste (n. 味道)",
+    "fullText": "Recent years have seen the end of the virtual monopoly of cork as the material for bottle stoppers, due to concerns about the effect it may have on the contents of the bottle. This is caused by a chemical compound called 2,4,6-trichloroanisole (TCA), which forms through the interaction of plant phenols, chlorine and mould. The tiniest concentrations - as little as three or four parts to a trillion - can spoil the taste of the product contained in the bottle. The result has been a gradual yet steady move first towards plastic stoppers and, more recently, to aluminium screw caps. These substitutes are cheaper to manufacture and, in the case of screw caps, more convenient for the user."
   },
   {
     "id": 29,
@@ -4715,8 +5119,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "軟木減緩熱和聲音傳遞。",
       "questionZh": "軟木能隔熱和隔音。",
-      "gloss": "thermal（adj. 熱的）和 acoustic（adj. 聲音的）都修飾 insulation（n. 隔絕）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "thermal · adj. 熱的\nacoustic · adj. 聲音的\ninsulation · n. 隔絕",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "slow the passage of heat and sound ≈ provide thermal and acoustic insulation",
+      "analysis": "熱和聲音都有提及，支持 both 的範圍。"
     }
   },
   {
@@ -4740,8 +5146,10 @@ const paraphraseData = [
       "answer": "NOT GIVEN",
       "passageZh": "保護林地有助生物多樣性。",
       "questionZh": "保護措施讓物種數量翻倍。",
-      "gloss": "support（vt. 有助於）不含具體幅度。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "support · vt. 有助於",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "supports biodiversity = helps maintain biological diversity",
+      "analysis": "沒有給出物種數量，無法驗證是否翻倍。"
     }
   },
   {
@@ -4809,7 +5217,8 @@ const paraphraseData = [
     "rule": "TRUE / FALSE / NOT GIVEN",
     "trap": "無依據推論",
     "gloss": "unusual (adj. 不尋常的) · individualism (n. 個人主義)",
-    "choices": "TRUE / FALSE / NOT GIVEN"
+    "choices": "TRUE / FALSE / NOT GIVEN",
+    "fullText": "One reason, conscious or not, for what someone chooses to collect is to show the collector's individualism. Someone who decides to collect something as unexpected as dog collars, for instance, may be conveying their belief that they must be interesting themselves. And believe it or not, there is at least one dog collar museum in existence, and it grew out of a personal collection."
   },
   {
     "id": 35,
@@ -4832,8 +5241,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "收藏者在古董店尋找便宜貨。",
       "questionZh": "收藏者到古董店找划算商品。",
-      "gloss": "bargain（n. 便宜貨）對應 good deal。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "bargain · n. 便宜貨",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "hunted for bargains = looked for good deals",
+      "analysis": "hunt for 在這裡是尋找，bargains 指便宜貨。"
     }
   },
   {
@@ -4857,8 +5268,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "整理藏品使房間井然有序。",
       "questionZh": "分類後房間更混亂。",
-      "gloss": "order（n. 秩序）與 chaotic（adj. 混亂的）相反。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "order · n. 秩序\nchaotic · adj. 混亂的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "brought order = made more organised",
+      "analysis": "變整齊與更混亂相反。"
     }
   },
   {
@@ -4882,7 +5295,8 @@ const paraphraseData = [
     "rule": "從 i–viii 選一個標題",
     "choices": "i. Courses that require a high level of commitment\nii. A course title with two meanings\niii. The equal importance of two key issues\niv. Applying a theory in an unexpected context\nv. The financial benefits of studying\nvi. A surprising course title\nvii. Different names for different outcomes\nviii. The possibility of attracting the wrong kind of student",
     "trap": "主旨與例證",
-    "gloss": "course title (n. 課程名稱) · meanings (n. pl. 含義)"
+    "gloss": "course title (n. 課程名稱) · meanings (n. pl. 含義)",
+    "fullText": "I realized this anew when I was invited to speak before a class in marketing, which is another of our degree programs. The regular instructor is a colleague who appreciates the kind of ethical perspective I can bring as a philosopher. There are endless ways I could have approached this assignment, but I took my cue from the title of the course: 'Principles of Marketing'. It made me think to ask the students, 'Is marketing principled?' After all, a subject matter can have principles in the sense of being codified, having rules, as with football or chess, without being principled in the sense of being ethical. Many of the students immediately assumed that the answer to my question about marketing principles was obvious: no. Just look at the ways in which everything under the sun has been marketed; obviously it need not be done in a principled (=ethical) fashion."
   },
   {
     "id": 38,
@@ -4905,7 +5319,8 @@ const paraphraseData = [
     "rule": "從 i–viii 選一個標題",
     "choices": "i. Courses that require a high level of commitment\nii. A course title with two meanings\niii. The equal importance of two key issues\niv. Applying a theory in an unexpected context\nv. The financial benefits of studying\nvi. A surprising course title\nvii. Different names for different outcomes\nviii. The possibility of attracting the wrong kind of student",
     "trap": "主旨與例證",
-    "gloss": "names (n. pl. 名稱) · outcomes (n. pl. 結果)"
+    "gloss": "names (n. pl. 名稱) · outcomes (n. pl. 結果)",
+    "fullText": "It is at this point that 'Arson for Profit' becomes supremely relevant. That course is presumably all about means: how to detect and prosecute criminal activity. It is therefore assumed that the end is good in an ethical sense. When I ask fire science students to articulate the end, or purpose, of their field, they eventually generalize to something like, 'The safety and welfare of society,' which seems right. As we have seen, someone could use the very same knowledge of means to achieve a much less noble end, such as personal profit via destructive, dangerous, reckless activity. But we would not call that firefighting. We have a separate word for it: arson. Similarly, if you employed the 'principles of marketing' in an unprincipled way, you would not be doing marketing. We have another term for it: fraud. Kant gives the example of a doctor and a poisoner, who use the identical knowledge to achieve their divergent ends. We would say that one is practicing medicine, the other, murder."
   },
   {
     "id": 39,
@@ -4951,7 +5366,8 @@ const paraphraseData = [
     "rule": "YES / NO / NOT GIVEN",
     "trap": "觀點與方法",
     "gloss": "intend (vt. 打算) · set up (v. 設立)",
-    "choices": "YES / NO / NOT GIVEN"
+    "choices": "YES / NO / NOT GIVEN",
+    "fullText": "Naturally, the course is intended for prospective arson investigators, who can learn all the tricks of the trade for detecting whether a fire was deliberately set, discovering who did it, and establishing a chain of evidence for effective prosecution in a court of law. But wouldn't this also be the perfect course for prospective arsonists to sign up for? My point is not to criticize academic programs in fire science: they are highly welcome as part of the increasing professionalization of this and many other occupations. However, it's not unknown for a firefighter to torch a building. This example suggests how dishonest and illegal behavior, with the help of higher education, can creep into every aspect of public and business life."
   },
   {
     "id": 41,
@@ -5020,8 +5436,10 @@ const paraphraseData = [
       "answer": "FALSE",
       "passageZh": "同一工具能服務不同目的。",
       "questionZh": "工具只有一種用途。",
-      "gloss": "means（n. 手段）可對應多個 ends（n. 目的）。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "means · n. 手段\nends · n. 目的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "different purposes = more than one use",
+      "analysis": "同一工具可以有多個用途，直接排除 only one。"
     }
   },
   {
@@ -5045,8 +5463,10 @@ const paraphraseData = [
       "answer": "TRUE",
       "passageZh": "政策既有好處又有風險。",
       "questionZh": "政策有優點也有潛在缺點。",
-      "gloss": "double-edged（adj. 有利有弊的）需要兩面證據。",
-      "rule": "TRUE / FALSE / NOT GIVEN"
+      "gloss": "double-edged · adj. 有利有弊的",
+      "rule": "TRUE / FALSE / NOT GIVEN",
+      "pairs": "benefits as well as risks = advantages and potential drawbacks",
+      "analysis": "同時包含好處和風險，potential 保留可能性。"
     }
   }
 ];
@@ -5143,24 +5563,18 @@ function reviewCard(item) {
   }
 
   const z=item.practice||item
-  const question=quick?'':block(ai?'AI 原創題幹':'真題題幹',z.question,'','card-question-content')
-  const options=quick?'':block('選項',z.choices,'','review-options')
-  const evidence=quick?'':block(ai?'AI 練習短文':'對應原文',z.passage,'','card-passage-content')+practiceHint(z)
-  const answer=quick?'':block('答案',z.answer,'','review-answer')
-  const rewrite=block(ai?'判斷依據與詞義':'詞性與語境義',z.gloss,'','card-analysis')+block(ai?'原考點改寫':'同義詞改寫',item.pairs.split('；').join('\n'),'','review-blue card-analysis')
-  const trap=block(ai?'原題考官陷阱':'考官陷阱',(item.trap?item.trap+" · ":"")+item.analysis,'','review-amber card-analysis')+(ai&&!quick?block('原考點出處',item.passage,item.passageZh,'card-analysis'):'')
-  const prompt=''
-  const label=(ai?'AI 滿分兜底 · ':'')+item.passage_code
+  const question=quick?'':coach.practicePrompt(item,true)
+  const answer=coach.practiceAnswer(item,quick)
+  const label=(ai?'AI 延伸 · ':'')+item.passage_code
   const hint = isTest ? `<div id="hint-${item.id}" class="reveal-hint">${isOpen ? '點擊收起' : '點擊揭曉'}</div>` : '';
   return `<div class="card review-card" onclick="toggleCard(${item.id})">
     <div class="review-meta" title="${escape(item.passage_code)}">
       <span class="badge-source">${escape(label)}</span>
       <span>${escape([item.number,z.kind].filter(Boolean).join(' · '))}</span>
     </div>
-    ${!quick && practiceRule(z.rule) ? `<div class="review-rule">${escape(practiceRule(z.rule))}</div>` : ''}
-    ${question}${options}${prompt}${evidence}
+    ${question}
     <div id="ans-${item.id}" class="card-answer-zone ${isOpen ? 'revealed' : 'hidden-answer'}">
-      ${answer}${rewrite}${trap}${coach.buttons(item)}
+      ${answer}${coach.buttons(item)}
     </div>${hint}
   </div>`;
 }
