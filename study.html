@@ -823,7 +823,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
     "scrutinised": "→ scrutinise · vt.vi. 细看, 仔细检查, 审查, 细阅 [经] 详细检查, 细细地看",
     "overwhelmed": "v. 淹没( overwhelm的过去式和过去分词 ); 压倒; 覆盖; 压垮",
     "solve": "vt. 解决, 付给, 溶解 vt. 求解 vi. 求解 [计] 求解",
-    "ethics": "n. 道德规范 [医] 伦理学",
+    "ethics": "n. 道德規範、倫理準則，也指倫理學",
     "goals": "n. 目标, 目的；进球, 射中次数",
     "heightened": "v. （使）变高, （使）增大( heighten的过去式和过去分词 ); （使）提高; （使）加强[重]",
     "awareness": "n. 意识, 认识 [计] 识别, 议定, 明白",
@@ -937,7 +937,11 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
     "font-size": "名詞片語，字型大小",
     "ks": "音標片段，表示讀音，沒有獨立詞義。可點完整的英文單詞查義。",
     "kt": "音標片段，表示讀音，沒有獨立詞義。可點完整的英文單詞查義。",
-    "meta": "構詞或詞源提示 · 超越、變化"
+    "meta": "構詞或詞源提示 · 超越、變化",
+    "pairs": "→ pair · n. 一双, 一对, 一副 v. (使)成对",
+    "width": "n. 宽度, 宽广, 广博 [医] 宽度",
+    "ne": "a. 原姓...的, 原名...的 [医] 氖(10元素)",
+    "click": "n. 咔哒声, 啪嗒声 vi. 作咔哒声 vt. 使发咔哒声 [计] 单击"
   },
   {
     "address": "vt. 解决",
@@ -1690,16 +1694,24 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
   if(!rect)return
   const raw=term?.textContent||m[0],w=norm(raw),words=matches.map(z=>norm(z[0]))
   const phrase=(l,h)=>l<0||h>words.length||/[^a-zA-Z’'\s‐‑-]/.test(text.slice(matches[l].index,matches[h-1].index+matches[h-1][0].length))?'':words.slice(l,h).join(' ')
-  let meaning='',label='本句詞性與意思'
-  for(let k=6;k>=2&&!meaning;k--)for(let j=i-k+1;j<=i;j++){
+  let meaning='',label='本句詞性與意思',collocation=''
+  const contextSense={ethics:'n. 道德規範、倫理準則',heightened:'adj. 提高的、增強的',awareness:'n. 認識、意識',corporate:'adj. 企業的',of:'prep. 引出認識的對象，對……的'}
+  const target='heightened awareness of corporate ethics'.split(' ')
+  if(target.includes(w)&&phrase(i-target.indexOf(w),i-target.indexOf(w)+5)===target.join(' ')){
+   meaning=contextSense[w];collocation='heightened awareness of corporate ethics · 對企業倫理的認識加深'
+  }else if((w==='ethics'&&words[i-1]==='corporate')||(w==='corporate'&&words[i+1]==='ethics')){
+   meaning=contextSense[w];collocation='corporate ethics · 企業倫理'
+  }else if(w==='stripped'&&words[i-2]==='bark'&&words[i-1]==='is')meaning='vt. 剝除、剝下（strip 的過去分詞，此處為被動語態）'
+  for(let k=6;k>=2&&!collocation;k--)for(let j=i-k+1;j<=i;j++){
    const key=phrase(j,j+k)
-   if(key==='used for coating'&&w==='coating'&&words[i+1]==='stone')continue; if(get(phrases,key)){meaning=phrases[key];label+=' · '+key;break}
+   if(key==='used for coating'&&w==='coating'&&words[i+1]==='stone')continue
+   if(get(phrases,key)){collocation=key+' · '+phrases[key];break}
   }
   const entry=n.parentElement.closest('[data-sense]')
-  if(entry&&!meaning){meaning=entry.dataset.sense;label='本句詞性與意思'+(entry.textContent.includes(' ')?' · '+entry.textContent:'')}
+  if(entry&&!meaning&&norm(entry.textContent.trim())===w){meaning=entry.dataset.sense;label='本句詞性與意思'+(entry.textContent.includes(' ')?' · '+entry.textContent:'')}
   const code=n.parentElement.closest('code')?.textContent||''
   const inline=code.match(/^([a-zA-Z'’ -]+?)\s*[(（]([^\n]+)[)）]$/)
-  if(!meaning&&inline&&norm(inline[1]).split(' ').includes(w)&&/[一-龥]/.test(inline[2])){
+  if(!meaning&&inline&&norm(inline[1].trim())===w&&/[一-龥]/.test(inline[2])){
    meaning=inline[2];label+=' · '+inline[1]
   }
   if(!meaning&&w===words[i])meaning=get(ctx,phrase(i-1,i+2))
@@ -1711,8 +1723,11 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
   const local=roots(w).find(k=>get(notes,k))
   const title=n.parentElement.closest('.card')?.querySelector('.lemma-title span')?.textContent||''
   const head=n.parentElement.closest('.lemma-title,.word')
-  const full=norm(head?.querySelector('span')?.textContent||head?.textContent||'').trim()
-  if(!meaning&&get(notes,full)){label='本卡詞義 · '+full;meaning=notes[full]}
+  const full=norm((head?.matches('.lemma-title')?head.firstElementChild:head)?.textContent||'').trim()
+  if(!collocation&&full!==w&&full.split(' ').includes(w)&&get(notes,full))collocation=full+' · '+notes[full]
+  if(!meaning&&w==='coating'&&words[i-1]==='a')meaning='n. 塗層、覆蓋層'
+  if(!meaning&&w==='coating'&&words[i+1]==='stone')meaning='vt. 塗覆（coat 的動名詞，受詞為 stone beads）'
+  if(!meaning&&full===w&&get(notes,full)){label='本卡詞義 · '+full;meaning=notes[full]}
   const d=typeof dictData==='undefined'?null:get(dictData,local||w)
   if(!meaning&&local){
    label=norm(title.trim())===local?'本卡詞義':'生詞庫曾收錄 · 需核對本句'
@@ -1734,7 +1749,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
    label='原筆記上下文 · 暫無獨立詞義'
    meaning=nearby||'可查閱下方詞典'
   }
-  return {raw,w,rect,label,meaning,general,work:d?.workSense,exam:d?.examSense,phon:d?.p,local}
+  return {raw,w,rect,label,meaning,collocation,general,work:d?.workSense,exam:d?.examSense,phon:d?.p,local}
  }
  function open(x){
   pop.replaceChildren();pop.dataset.tap='1';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','查詞 '+x.raw)
@@ -1744,6 +1759,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
   if(x.local&&x.local!==x.w)add('span','　詞形參考 '+x.local)
   if(x.phon&&!['lead','close'].includes(x.w))add('div',x.phon).style.color='#c2d3e5'
   add('strong',x.label);add('div',x.meaning)
+  if(x.collocation){add('strong','搭配補充');add('div',x.collocation)}
   if(x.general&&x.general!==x.meaning){add('strong',x.w.includes('-')&&!get(lex,x.w)?'分詞參考':'常見詞性與意思');add('div',x.general.replace(/\ba\. /g,'adj. '))}
   if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
   if(x.work){add('strong','生活與職場');add('div',x.work)}
