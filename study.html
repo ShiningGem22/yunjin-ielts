@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>睡前複習 · 輕量打卡</title>
 <style>body{font:17px/1.65 system-ui;color:#17324b;background:#f3f7fb;margin:0 auto;padding:0 16px 80px;max-width:600px}header{position:sticky;top:0;background:#f3f7fb;padding:12px 0 8px}a{color:#006d98}button,a{display:inline-block;padding:9px 10px;border-radius:10px;border:0;font:inherit;font-weight:600}button{background:#006f98;color:white}button+button{background:#dbeafa;color:#16517a}details{border-radius:15px;background:white;margin:12px 0;padding:15px;white-space:pre-line;overflow-wrap:anywhere}details div{padding-top:12px;border-top:1px solid #cde;margin-top:12px}summary{font-weight:650;color:#075f92;cursor:pointer}section{scroll-margin-top:208px}#msg{font-size:14px}#timer{font:600 22px monospace}#log{white-space:pre-wrap;user-select:all}h2{font-size:19px}small{color:#486781}</style>
 <header><small>C12-T4-P3 · 輕量打卡</small><br><a href="#words" id="v">生詞</a><a href="#pairs" id="p">同義改寫</a><span id="timer"></span><br>
-<button id="start" disabled>開始 5 分鐘</button> <button id="copy" disabled>複製今日打卡</button><div id="msg">可直接點卡片複習。計時需要啟用 JavaScript。</div></header><details id="byDate" style="padding:0;margin:5px 0 10px;background:transparent;white-space:normal;font-size:14px">
+<button id="start" disabled>開始 10 分鐘</button> <button id="copy" disabled>複製今日打卡</button><div id="msg">可直接點卡片複習。計時需要啟用 JavaScript。</div></header><details id="byDate" style="padding:0;margin:5px 0 10px;background:transparent;white-space:normal;font-size:14px">
 <summary style="cursor:pointer;color:var(--accent,#036a9e);font-weight:600;padding:4px 0">按日期補交 · 兩科打卡</summary>
 <div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:8px 0;border:0">
 <button type="button" id="yday">昨天</button><button type="button" id="tday">今天</button>
@@ -18,7 +18,7 @@ function read(){db=JSON.parse(localStorage.getItem(key)||'{}');for(const k of ['
 const subject=t=>t?'同義改寫':'生詞'
 const day=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10)
 const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
-const totals=(d=date)=>labels.map((_,i)=>Math.min(300,Object.values(db.days[d]||{}).reduce((n,a)=>n+a[i],0)))
+const cap=d=>d<'2026-12-18'?300:600;const totals=(d=date)=>labels.map((_,i)=>Math.min(cap(d),Object.values(db.days[d]||{}).reduce((n,a)=>n+a[i],0)))
 const sum=a=>a.reduce((n,x)=>n+x,0)
 function count(d,i){return Object.values(db.practice[d]||{}).reduce((n,a)=>n+a[i],0)}
 const topics=['程度與評價','比較維度','時間推移','材料與塗層','成本與用量','部分與全部','人物角色','因果推論','延期與取消','資格限制','修飾對象','增量與終值']
@@ -36,7 +36,7 @@ function retention(t,end=date){
  const pending=Object.entries(db.cards).filter(([k,c])=>k.startsWith(t?'p:':'v:')&&day(c.due)<=date).length
  return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+(end===day()?'，待複習 '+pending:'（截至 '+end+'）')
 }
-function report(d=date){let a=totals(d);return '雅思打卡 '+d+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(d)+'｜另加練 生詞 '+fmt(count(d,0))+'、改寫 '+fmt(count(d,1))+'｜'+retention(0,d)+'｜'+retention(1,d)}
+function report(d=date){let a=totals(d);return '雅思打卡 '+d+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/'+fmt(4*cap(d))+(sum(a)===4*cap(d)?' 已完成':'，還差 '+fmt(4*cap(d)-sum(a)))+summaryQ(d)+'｜另加練 生詞 '+fmt(count(d,0))+'、改寫 '+fmt(count(d,1))+'｜'+retention(0,d)+'｜'+retention(1,d)}
 function mountReports(){
  const field=$('reportDay'),box=$('byDate'),btn=$('copyDay'),feedback=$('copyFeedback')
  const today=()=>day(Date.now()),yesterday=()=>day(Date.now()-86400000)
@@ -52,7 +52,7 @@ function mountReports(){
    if(!n&&!count(d,0)&&!count(d,1)&&!summaryQ(d)&&!count(d,2)&&!count(d,4)){
     view.textContent=d+' · 此瀏覽器沒有當日打卡紀錄。請確認使用原來的打卡入口。';return
    }
-   view.textContent=d+'　'+fmt(n)+' / 20:00'+(n===1200?' ✓ 已完成':'')+'\n早　生詞 '+fmt(a[0])+'　改寫 '+fmt(a[1])+'\n晚　生詞 '+fmt(a[2])+'　改寫 '+fmt(a[3])
+   view.textContent=d+'　'+fmt(n)+' / '+fmt(4*cap(d))+(n===4*cap(d)?' ✓ 已完成':'')+'\n早　生詞 '+fmt(a[0])+'　改寫 '+fmt(a[1])+'\n晚　生詞 '+fmt(a[2])+'　改寫 '+fmt(a[3])
    btn.disabled=false;btn.textContent='複製 '+d.slice(5)+' 兩科打卡'
    return report(d)
   }catch(e){view.textContent='無法讀取這一天的紀錄，請保留原有資料。'}
@@ -81,15 +81,15 @@ var key='yunjin-ielts-study-v3',id='dlite'+Math.random().toString(36).slice(2,11
 function day(){return new Date(now()+28800000).toISOString().slice(0,10)}
 var date=day(),slot=(new Date(now()+28800000).getUTCHours()>=18?2:0)+mode,labels=['早 · 生詞','早 · 改寫','晚 · 生詞','晚 · 改寫'];
 function read(){var d=JSON.parse(localStorage.getItem(key)||'{"days":{},"cards":{}}');if(!d||!d.days||!d.cards)throw Error();return d}
-function sums(d){var a=[0,0,0,0],m=d.days[date]||{};Object.keys(m).forEach(function(k){a=a.map(function(x,i){return Math.min(300,x+(Number(m[k][i])||0))})});return a}
+function sums(d){var a=[0,0,0,0],m=d.days[date]||{};Object.keys(m).forEach(function(k){a=a.map(function(x,i){return Math.min(600,x+(Number(m[k][i])||0))})});return a}
 function fmt(t){return ('0'+Math.floor(t/60)).slice(-2)+':'+('0'+t%60).slice(-2)}
-function paint(){var a=sums(read());$('timer').textContent=fmt(300-a[slot]);$('start').disabled=a[slot]>=300;$('start').textContent=run?'暫停':a[slot]>=300?'本段已完成':a[slot]?'繼續計時':'開始 5 分鐘';$('msg').textContent=labels[slot]+' · '+(run?'計時中，切到背景會暫停':'點開卡片核對答案。切換科目會暫停')}
+function paint(){var a=sums(read());$('timer').textContent=fmt(600-a[slot]);$('start').disabled=a[slot]>=600;$('start').textContent=run?'暫停':a[slot]>=600?'本段已完成':a[slot]?'繼續計時':'開始 10 分鐘';$('msg').textContent=labels[slot]+' · '+(run?'計時中，切到背景會暫停':'點開卡片核對答案。切換科目會暫停')}
 function fail(){run=false;$('start').disabled=true;$('msg').textContent='無法存取進度，請先手動計時，保留原有資料。'}
 function stop(){run=false;try{paint()}catch(e){fail()}}
 function pick(t){stop();slot=t+(new Date(now()+28800000).getUTCHours()>=18?2:0);try{paint()}catch(e){fail()}}
 $('v').onclick=function(){pick(0)};$('p').onclick=function(){pick(1)}
 $('start').onclick=function(){if(run)return stop();active=last=now();run=true;paint()};
-function tick(){if(!run)return;var n=now();if(document.hidden||n-last>5000||n-active>90000||day()!==date)return stop();var diff=Math.floor((n-last)/1000);if(diff<1)return;last+=diff*1000;try{var d=read(),a=sums(d),m=d.days[date]=d.days[date]||{},arr=m[id]=m[id]||[0,0,0,0];arr[slot]+=Math.min(300-a[slot],diff);localStorage.setItem(key,JSON.stringify(d));if(a[slot]+diff>=300)run=false;paint()}catch(e){fail()}}
+function tick(){if(!run)return;var n=now();if(document.hidden||n-last>5000||n-active>90000||day()!==date)return stop();var diff=Math.floor((n-last)/1000);if(diff<1)return;last+=diff*1000;try{var d=read(),a=sums(d),m=d.days[date]=d.days[date]||{},arr=m[id]=m[id]||[0,0,0,0];arr[slot]+=Math.min(600-a[slot],diff);localStorage.setItem(key,JSON.stringify(d));if(a[slot]+diff>=600)run=false;paint()}catch(e){fail()}}
 document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(date!==day())location.reload()});window.addEventListener('pagehide',stop);window.addEventListener('storage',function(e){if(e.key===key)stop()});
 ['click','touchstart','scroll','keydown'].forEach(function(ev){document.addEventListener(ev,function(){active=now()})});
 $('copy').onclick=function(){var a=sums(read()),t='雅思打卡 '+date+'｜'+labels.map(function(l,i){return l+' '+fmt(a[i])}).join('，');$('log').textContent=t;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){$('log').textContent='已複製 · '+t},function(){})};
@@ -779,6 +779,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
     "classic": "n. 古典作品, 杰作, 大艺术家 a. 第一流的, 最优秀的, 古典的",
     "model": "n. 模型, 模范, 模特儿 a. 模范的, 作模型用的 vi. 做模型, 做模特儿 vt. 使模仿, 塑造 [计] 模型",
     "called": "a. 被呼叫的",
+    "cap": "n. 盖子, 帽子 vt. 戴帽子, 覆盖, 胜过 vi. 脱帽致意 [计] 调用程序分析, 容量, 代码分析程序, 计算机辅助生产, 计算机辅助印刷",
     "g": "[计] 千兆, 吉, 图形, 网格, 接地 [化] 鸟苷",
     "ensure": "vt. 确定, 保证, 担保, 保护 [经] 确保, 确定",
     "proved": "prove的过去式和过去分词",
@@ -955,6 +956,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
     "board of directors": "n. 董事會",
     "border": "vt. 與……接壤",
     "boxes are ticked": "cl. 只按程序打勾交差",
+    "cap": "n. 瓶盖",
     "catch": "n. [C] 漁獲量 ｜ catches",
     "close": "本題義 adj. 細緻嚴密的",
     "closely": "adv. 嚴密地",
@@ -1244,6 +1246,7 @@ propose（vt. 提議）與 implement（vt. 實施）有別。
     "an independent review": "adj. 獨立的",
     "independent review called": "n. 審查",
     "review called into": "v. 引起",
+    "cap gap map": "n. [C] 缺口/差距",
     "a day in": "n. [C] 天",
     "this effect has": "n. 影響",
     "of investors due": "n. 投資者",
