@@ -746,7 +746,17 @@ SOFTWARE.
 </pre></details>
 </dialog>
   <section id="coach" aria-label="今日覆盤">
-<button id="cfloat" hidden onclick="document.getElementById('coach').scrollIntoView()"></button><div class="ctop"><b><span id="cname"></span>　<span id="ctotal"></span></b><button onclick="coach.copy()">複製兩科打卡</button></div>
+<button id="cfloat" hidden onclick="document.getElementById('coach').scrollIntoView()"></button><div class="ctop"><b><span id="cname"></span>　<span id="ctotal"></span></b><button onclick="coach.copy()">複製今日打卡</button></div>
+<details id="byDate" style="padding:0;margin:5px 0 10px;background:transparent;white-space:normal;font-size:14px">
+<summary style="cursor:pointer;color:var(--accent,#036a9e);font-weight:600;padding:4px 0">按日期補交 · 兩科打卡</summary>
+<div style="display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:8px 0;border:0">
+<button type="button" id="yday">昨天</button><button type="button" id="tday">今天</button>
+<input type="date" id="reportDay" aria-label="選擇打卡日期（上海時間）" style="max-width:100%;min-width:0;font:16px system-ui;padding:6px;border:1px solid #95adc0;border-radius:8px;color:inherit;background:transparent"></div>
+<div id="reportPreview" style="padding:8px 0;border:0;white-space:pre-line;font-variant-numeric:tabular-nums" aria-live="polite"></div>
+<button type="button" id="copyDay" style="background:#036a9e;color:white;padding:9px 13px" disabled>複製所選日期</button>
+<small style="display:block;margin-top:5px">上海時間 · 只影響補交，計時仍記在今天。</small>
+<div id="copyFeedback" role="status" style="border:0;padding:4px 0;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all"></div>
+</details>
 <div id="cslots"></div>
 <div id="cplan"></div>
 <div class="ctop"><span id="cmsg" role="status"></span><button id="cgo" onclick="coach.start()">開始 5 分鐘</button></div>
@@ -946,11 +956,12 @@ function preferred(t){let a=totals(),evening=new Date(Date.now()+28800000).getUT
  return a[t]<300?t:a[t+2]<300?t+2:t}
 function count(d,i){return Object.values(db.practice[d]||{}).reduce((n,a)=>n+a[i],0)}
 function counters(){return (db.practice[date]??={})[device]??=[0,0,0,0,0,0]}
-function retention(t){
+function retention(t,end=date){
+ const anchor=Date.parse(end+"T00:00:00+08:00")
  let n=0,y=0
- for(let j=0;j<7;j++){let d=day(Date.now()-86400000*j);n+=count(d,2+t*2);y+=count(d,3+t*2)}
+ for(let j=0;j<7;j++){let d=day(anchor-86400000*j);n+=count(d,2+t*2);y+=count(d,3+t*2)}
  const pending=Object.entries(db.cards).filter(([k,c])=>k.startsWith(t?'p:':'v:')&&day(c.due)<=date).length
- return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+'，待複習 '+pending
+ return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+(end===day()?'，待複習 '+pending:'（截至 '+end+'）')
 }
 function more(){
  tick()
@@ -1008,7 +1019,42 @@ function pick(i){tick();stop()
  if(!combined()&&i%2===0){location.href=location.protocol==='file:'?'01-生词极速检索中心.html#vocab':'./#vocab';return}
  if(combined())switchMainView(i%2?'paraphrase':'vocab')
  slot=i;manual=true;hide();paint()}
-function report(){let a=totals();return '雅思打卡 '+date+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(date)+'｜另加練 生詞 '+fmt(count(date,0))+'、改寫 '+fmt(count(date,1))+'｜'+retention(0)+'｜'+retention(1)}
+function report(d=date){let a=totals(d);return '雅思打卡 '+d+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/20:00'+(sum(a)===1200?' 已完成':'，還差 '+fmt(1200-sum(a)))+summaryQ(d)+'｜另加練 生詞 '+fmt(count(d,0))+'、改寫 '+fmt(count(d,1))+'｜'+retention(0,d)+'｜'+retention(1,d)}
+function mountReports(){
+ const field=$('reportDay'),box=$('byDate'),btn=$('copyDay'),feedback=$('copyFeedback')
+ const today=()=>day(Date.now()),yesterday=()=>day(Date.now()-86400000)
+ let lastDay=today()
+ function preview(){
+  field.max=today()
+  const d=field.value,view=$('reportPreview')
+  btn.disabled=true;feedback.textContent='';btn.textContent='複製所選日期'
+  if(!d||d>field.max||!field.validity.valid){view.textContent='請選擇今天或更早的日期。';return}
+  try{
+   read()
+   const a=totals(d),n=sum(a)
+   if(!n&&!count(d,0)&&!count(d,1)&&!summaryQ(d)&&!count(d,2)&&!count(d,4)){
+    view.textContent=d+' · 此瀏覽器沒有當日打卡紀錄。請確認使用原來的打卡入口。';return
+   }
+   view.textContent=d+'　'+fmt(n)+' / 20:00'+(n===1200?' ✓ 已完成':'')+'\n早　生詞 '+fmt(a[0])+'　改寫 '+fmt(a[1])+'\n晚　生詞 '+fmt(a[2])+'　改寫 '+fmt(a[3])
+   btn.disabled=false;btn.textContent='複製 '+d.slice(5)+' 兩科打卡'
+   return report(d)
+  }catch(e){view.textContent='無法讀取這一天的紀錄，請保留原有資料。'}
+ }
+ function set(d){field.value=d;preview()}
+ $('yday').onclick=()=>set(yesterday())
+ $('tday').onclick=()=>set(today())
+ field.oninput=field.onchange=preview
+ box.ontoggle=()=>{if(box.open){lastDay=today();set(yesterday())}}
+ btn.onclick=async()=>{
+  const d=field.value,t=preview()
+  if(!t)return
+  try{await navigator.clipboard.writeText(t);if(d===field.value)feedback.textContent='已複製 '+d+'，貼回對話即可。'}
+  catch(e){if(d===field.value)feedback.textContent='請長按複製下方摘要\n'+t}
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&box.open){if(lastDay!==today())set(yesterday());else preview();lastDay=today()}})
+ window.addEventListener('storage',e=>{if(box.open&&e.key===key)preview()})
+}
+
 async function copy(){tick();const t=report();try{await navigator.clipboard.writeText(t);msg('已複製，貼回對話即可。')}catch{msg(t)}}
 function save(){tick();write();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,report:report(),...db})],{type:'application/json'}));a.download='雅思進度-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function load(input){try{if(!input.files[0]||input.files[0].size>5000000)throw Error()
@@ -1219,6 +1265,7 @@ function weak(){
 }
 let ready=false
 function boot(){
+ if(window.addEventListener)mountReports()
  if(!window.addEventListener)return
  ready=true;slot=preferred(type());sourcesForPage()
  $('cslots').innerHTML=labels.map((l,i)=>'<button id="cs'+i+'" onclick="coach.pick('+i+')">'+l+'<b></b><i></i></button>').join('')
