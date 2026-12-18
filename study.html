@@ -2031,11 +2031,7 @@ implement · vt. 實施
   add('strong',x.label);add('div',x.meaning)
   if(x.collocation){add('strong','搭配補充');add('div',x.collocation)}
   if(x.general&&x.general!==x.meaning){add('strong',x.w.includes('-')&&!get(lex,x.w)?'分詞參考':'常見詞性與意思');add('div',x.general.replace(/\ba\. /g,'adj. '))}
-  for(let g=0;g<3;g++){
-  const a=x.laps?.[g]
-  if(Array.isArray(a)&&a.length>db.laps[g].length&&a.length<=9999&&a.every((r,j)=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>(j?a[j-1][0]:0)&&r[0]<=Date.now()+86400000&&Number.isSafeInteger(r[1])&&r[1]>0))db.laps[g]=a
- }
- if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
+  if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
   if(x.work){add('strong','生活與職場');add('div',x.work)}
   const link=add('a','劍橋英漢詞典 ↗');link.href='https://dictionary.cambridge.org/dictionary/english-chinese-traditional/'+encodeURIComponent(x.w);link.target='_blank';link.rel='noopener noreferrer'
   Object.assign(pop.style,{display:'block',visibility:'visible',left:'12px',top:'0px'})

@@ -412,7 +412,7 @@ window.addEventListener('error',function(e){
 <small style="display:block;margin-top:5px">上海時間 · 只影響補交，計時仍記在今天。</small>
 <div id="copyFeedback" role="status" style="border:0;padding:4px 0;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all"></div>
 </details>
-<div id="cslots"></div>
+<div id="cslots"></div><div id="trackInfo" style="color:inherit"></div>
 <details id="pbox" style="margin:.65em 0;border-bottom:1px solid #8497aa50;padding-bottom:.5em"><summary style="cursor:pointer;font-size:14px;font-weight:600">備考進度　<span id="pbrief"></span></summary><div style="font-size:15px;line-height:1.8;padding:10px 0;overflow-wrap:anywhere"><label>考試日　<input type="date" min="2026-12-18" max="2099-12-31" id="pexam" style="font:inherit;max-width:100%"></label><div id="pbody"></div></div></details><div id="cplan"></div>
 <div class="ctop"><span id="cmsg" role="status"></span><button id="cgo" onclick="coach.start()">開始 10 分鐘</button></div>
 <div id="cbonus" hidden><div class="ctop"><span id="btime"></span><button id="cplus" onclick="coach.more()">再練 5 分鐘</button></div><small>選做 · 先完成今天的新真題。加練單獨計時，不抵早晚打卡。</small></div>
@@ -506,10 +506,10 @@ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(
 const clean=t=>String(t||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const msg=t=>$('cnotify').textContent=t
 const combined=()=>typeof vocabData!=='undefined',type=()=>combined()&&currentMainView==='vocab'?0:1
-let db={laps:[[],[],[]],events:{},sizes:{},days:{},cards:{},quiz:{},turns:{},practice:{}},extra=false,device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
+let db={laps:[[],[],[],[],[],[]],events:{},sizes:{},days:{},cards:{},quiz:{},turns:{},practice:{}},extra=false,device='d'+Math.random().toString(36).slice(2),date=day(),slot=0,run=false,last=0,active=0,note='',queue=[],quizIdx=-1
 function merge(x){
  if(!x||!x.days||!x.cards)throw Error()
- for(let g=0;g<3;g++){
+ for(let g=0;g<6;g++){
   const a=x.laps?.[g]
   if(Array.isArray(a)&&a.length>db.laps[g].length&&a.length<=9999&&a.every((r,j)=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>(j?a[j-1][0]:0)&&r[0]<=Date.now()+86400000&&Number.isSafeInteger(r[1])&&r[1]>0))db.laps[g]=a
  }
@@ -521,7 +521,7 @@ function merge(x){
  for(const [d,m] of Object.entries(x.events||{})){
   if(d<day(Date.now()-7*86400000)||d>day()||!db.sizes[d])continue
   const row=db.events[d]??={}
-  for(const k of Object.keys(m||{}))if(/^[vp]:.{1,100}$/.test(k))row[k]=1
+  for(const k of Object.keys(m||{}))if(/^[vpsa]:.{1,100}$/.test(k))row[k]=1
  }
  for(const [d,m] of Object.entries(x.days)){
  if(!/^20\d\d-\d\d-\d\d$/.test(d)||d>day())continue
@@ -544,7 +544,7 @@ function merge(x){
  if(!db.quiz[id]||db.quiz[id].rev<r.rev)db.quiz[id]={i:r.i,ok:r.ok,time:r.time,rev:r.rev,slot:[1,3].includes(r.slot)?r.slot:undefined}
  }
  for(const [k,c] of Object.entries(x.cards)){
- if(!/^[vp]:.{1,100}$/.test(k)||![0,1,2].includes(c.g)||!Number.isSafeInteger(c.time)||!Number.isSafeInteger(c.due)||![0,1,2,3,4].includes(c.level))continue
+ if(!/^[vpsa]:.{1,100}$/.test(k)||![0,1,2].includes(c.g)||!Number.isSafeInteger(c.time)||!Number.isSafeInteger(c.due)||![0,1,2,3,4].includes(c.level))continue
  if(!db.cards[k]||db.cards[k].time<c.time)db.cards[k]={firstTap:Number.isSafeInteger(c.firstTap)&&c.firstTap>0&&c.firstTap<=c.time?c.firstTap:c.time,time:c.time,due:c.due,level:c.level,g:c.g,first:typeof c.first==='string'&&Object.hasOwn(db.sizes,c.first)?c.first:null,wins:c.g===2?Math.min(3,Number(c.wins)||1):0,hard:!!c.hard,base:Math.min(3,Number(c.base)||0)}
  }}
 function read(){try{merge(JSON.parse(localStorage.getItem(key)||'{"days":{},"cards":{}}'))}catch{msg('瀏覽器儲存不可用，請先匯出進度。');return false}}
@@ -555,7 +555,93 @@ const sum=a=>a.reduce((n,x)=>n+x,0)
 const DAY=86400000
 function exam(){return db.exam?.value||'2027-03-20'}
 function leftDays(){return Math.max(0,(Date.parse(exam())-Date.parse(date))/DAY)}
-function poolFor(t){return t?paraphraseData:vocabData}
+const listenBank=[{"audioKey": "a:voice1", "spoken": "I rang to cancel my appointment, but in the end I just moved it to Friday.", "practice": {"question": "What did the caller do?", "choices": "A  Cancelled the visit\nB  Changed the booking\nC  Booked a second visit", "answer": "B  Changed the booking", "passageZh": "我打電話本想取消預約，最後只改到星期五。", "gloss": "appointment n. 預約", "pairs": "moved it ≈ changed the booking", "analysis": "cancel 是原意，in the end 才交代結果。"}}, {"audioKey": "a:voice2", "spoken": "The adults survived the drought, but very few of them produced young.", "practice": {"question": "What did the drought appear to affect?", "choices": "A  Migration\nB  Adult survival\nC  Reproduction", "answer": "C  Reproduction", "passageZh": "成體熬過了乾旱，但很少有成體繁殖出後代。", "gloss": "reproduction n. 繁殖", "pairs": "produced young ≈ reproduced", "analysis": "主體是成體，減少的是繁殖成功的個體。"}}, {"audioKey": "a:voice3", "spoken": "People said they felt more confident, though their test scores stayed the same.", "practice": {"question": "What improved?", "choices": "A  Attendance\nB  Test results\nC  Confidence", "answer": "C  Confidence", "passageZh": "大家表示更有信心了，測驗成績卻維持原樣。", "gloss": "confident adj. 有信心的", "pairs": "felt more confident → greater confidence", "analysis": "形容詞描述人，選項用名詞。成績沒有上升。"}}, {"audioKey": "a:voice4", "spoken": "The largest group is still the under thirties, although their numbers are falling faster than anyone else's.", "practice": {"question": "What is true of the youngest group?", "choices": "A  It is shrinking fastest.\nB  It is growing fastest.\nC  It is now the smallest.", "answer": "A  It is shrinking fastest.", "passageZh": "三十歲以下仍是最大的一群，雖然人數下降得最快。", "gloss": "fall v. 下降", "pairs": "falling faster ≈ shrinking fastest", "analysis": "規模和變化速度可以同時成立。"}}, {"audioKey": "a:voice5", "spoken": "We have more choice over our hours now, but we still earn the same.", "practice": {"question": "What have employees gained?", "choices": "A  More control over their schedules\nB  Shorter shifts\nC  Higher wages", "answer": "A  More control over their schedules", "passageZh": "現在我們更能自己決定工時安排，但收入不變。", "gloss": "control n. 決定權", "pairs": "more choice ≈ more control", "analysis": "可以自己安排不代表工時縮短。"}}, {"audioKey": "a:voice6", "spoken": "I thought the survey was too expensive. Looking at the figures again, I think the real issue is how long it takes.", "practice": {"question": "What concerns the speaker now?", "choices": "A  Accuracy\nB  Time\nC  Cost", "answer": "B  Time", "passageZh": "我原以為調查太貴。重看數據後，我覺得真正的問題是耗時。", "gloss": "issue n. 問題", "pairs": "how long it takes → time", "analysis": "先前的看法被修正，聽到 expensive 先別定案。"}}, {"audioKey": "a:voice7", "spoken": "The theatre stands beside the river, opposite the station. The café is inside the station.", "practice": {"question": "Where is the theatre?", "choices": "A  Above the café\nB  By the river\nC  Inside the station", "answer": "B  By the river", "passageZh": "劇院在河邊、車站對面。咖啡館在車站裡。", "gloss": "beside prep. 在旁邊", "pairs": "beside ≈ by", "analysis": "inside 描述咖啡館，留意主語切換。"}}, {"audioKey": "a:voice8", "spoken": "The play was commissioned for the town's hundredth anniversary, but it won't open until next year.", "practice": {"question": "Why was the play commissioned?", "choices": "A  To mark a centenary\nB  To welcome a director\nC  To open a theatre", "answer": "A  To mark a centenary", "passageZh": "這齣戲是為建鎮百年委託創作的，但明年才首演。", "gloss": "commission v. 委託創作", "pairs": "hundredth anniversary = centenary", "analysis": "問題問創作緣由，並未問首演日期。"}}, {"audioKey": "a:voice9", "spoken": "The orchestra will play in the garden unless it rains. In that case we'll use the hall.", "practice": {"question": "Where is the concert planned for fine weather?", "choices": "A  In a studio\nB  In the hall\nC  Outdoors", "answer": "C  Outdoors", "passageZh": "除非下雨，樂團將在花園演出。下雨的話就改用大廳。", "gloss": "unless conj. 除非", "pairs": "in the garden → outdoors", "analysis": "大廳是下雨才用的備案。"}}, {"audioKey": "a:voice10", "spoken": "The mayor will attend the opening, but the director will give the welcome speech.", "practice": {"question": "Who will address the audience?", "choices": "A  A journalist\nB  The director\nC  The mayor", "answer": "B  The director", "passageZh": "市長會出席開幕式，但歡迎詞由總監致辭。", "gloss": "address v. 向…發表演說", "pairs": "give the welcome speech → address the audience", "analysis": "出席和致辭由不同人負責。"}}, {"audioKey": "a:voice11", "spoken": "Most disputes were between departments, even though people within each team got on well.", "practice": {"question": "Where did conflict arise?", "choices": "A  With customers\nB  Within each team\nC  Across departments", "answer": "C  Across departments", "passageZh": "大部分爭執發生在部門之間，儘管各團隊內部相處融洽。", "gloss": "dispute n. 爭執", "pairs": "between departments ≈ across departments", "analysis": "within 表示內部，與 between 的範圍不同。"}}, {"audioKey": "a:voice12", "spoken": "The mediator works here but has no connection with either side in the dispute.", "practice": {"question": "What matters about the mediator?", "choices": "A  Working elsewhere\nB  Being a manager\nC  Impartiality", "answer": "C  Impartiality", "passageZh": "調解員在這裡工作，但與爭議雙方都沒有關係。", "gloss": "mediator n. 調解員", "pairs": "no connection with either side → impartiality", "analysis": "立場中立不代表受聘於外部。"}}, {"audioKey": "a:voice13", "spoken": "Staff illness hasn't become more common, but people are taking longer to return to work.", "practice": {"question": "What has increased?", "choices": "A  Number of staff\nB  Frequency of illness\nC  Length of absence", "answer": "C  Length of absence", "passageZh": "員工生病並未更頻繁，但要更久才回來上班。", "gloss": "absence n. 缺勤", "pairs": "longer to return → longer absence", "analysis": "病假天數和生病頻率分開聽。"}}, {"audioKey": "a:voice14", "spoken": "You can join the club at sixteen, but volunteers must be at least eighteen.", "practice": {"question": "Who can volunteer?", "choices": "A  Anyone aged eighteen or over\nB  Only people over eighteen\nC  All members aged sixteen or over", "answer": "A  Anyone aged eighteen or over", "passageZh": "十六歲即可入會，但志工必須年滿十八。", "gloss": "at least adv. 至少", "pairs": "at least eighteen = eighteen or over", "analysis": "十八歲也符合。入會另有年齡要求。"}}, {"audioKey": "a:voice15", "spoken": "We refund the deposit unless something gets broken. There's no extra charge for cleaning.", "practice": {"question": "What could cost the customer money?", "choices": "A  Cleaning\nB  Returning the key on time\nC  Damage", "answer": "C  Damage", "passageZh": "除非有物品損壞，我們會退還押金。清潔不另收費。", "gloss": "deposit n. 押金", "pairs": "something gets broken → damage", "analysis": "除非有損壞，押金會退回。"}}, {"audioKey": "a:voice16", "spoken": "Meals are already ordered. Could you check how much food is left in storage before we order more?", "practice": {"question": "What is the listener asked to do?", "choices": "A  Prepare a meal\nB  Check food stocks\nC  Place another order now", "answer": "B  Check food stocks", "passageZh": "餐點已訂好。再訂之前，能先查看庫存還剩多少食物嗎？", "gloss": "stocks n. 庫存", "pairs": "food left in storage ≈ food stocks", "analysis": "before 說明先後，現在只要查庫存。"}}, {"audioKey": "a:voice17", "spoken": "The building looks rather formal, yet visitors often say the staff make them feel welcome.", "practice": {"question": "What do visitors appreciate?", "choices": "A  The low prices\nB  The friendly atmosphere\nC  The formal design", "answer": "B  The friendly atmosphere", "passageZh": "建築外觀看來相當正式，訪客卻常說員工讓他們感到受歡迎。", "gloss": "atmosphere n. 氣氛", "pairs": "feel welcome → friendly atmosphere", "analysis": "外觀是說話者描述，題目問訪客的感受。"}}, {"audioKey": "a:voice18", "spoken": "The library owns the manuscript. We chose this text because its copyright has expired.", "practice": {"question": "Why was this text selected?", "choices": "A  It is out of copyright.\nB  It has just been published.\nC  It is short.", "answer": "A  It is out of copyright.", "passageZh": "手稿屬於圖書館。我們選這篇文章是因為版權已到期。", "gloss": "expire v. 到期", "pairs": "copyright has expired = out of copyright", "analysis": "擁有手稿和選文原因分開聽。"}}, {"audioKey": "a:voice19", "spoken": "We could interview more students, but we'd just get the same answers and waste our limited funds.", "practice": {"question": "Why does the speaker oppose more interviews?", "choices": "A  The questions are confusing.\nB  Students are unavailable.\nC  They would waste resources.", "answer": "C  They would waste resources.", "passageZh": "我們可以再訪談更多學生，但只會得到相同的答案，浪費有限的經費。", "gloss": "funds n. 經費", "pairs": "waste funds → waste resources", "analysis": "could 表示可行，後半句才給出反對理由。"}}, {"audioKey": "a:voice20", "spoken": "The pool shuts at six. You have to leave the water fifteen minutes before that.", "practice": {"question": "When must swimmers get out of the water?", "choices": "A  5.45\nB  6.00\nC  6.15", "answer": "A  5.45", "passageZh": "泳池六點關閉，泳客必須提前十五分鐘離開水面。", "gloss": "shut v. 關閉", "pairs": "fifteen minutes before six = 5.45", "analysis": "關門和離開水面的時間不同。"}}, {"audioKey": "a:voice21", "spoken": "We've read the main studies. Before collecting data, let's write up what other researchers have found.", "practice": {"question": "What should the students do next?", "choices": "A  Write the literature review\nB  Collect data\nC  Choose a topic", "answer": "A  Write the literature review", "passageZh": "我們已讀過主要研究。收集資料前，先寫出其他研究者的發現吧。", "gloss": "literature n. 研究文獻", "pairs": "write up previous findings → write the literature review", "analysis": "讀完文獻仍要整理成文，收集資料是後一步。"}}, {"audioKey": "a:voice22", "spoken": "The main gallery is closed for repairs until June, but the shop is open as usual.", "practice": {"question": "What has happened to the gallery?", "choices": "A  It has moved permanently.\nB  It now opens daily.\nC  It has closed temporarily.", "answer": "C  It has closed temporarily.", "passageZh": "主展廳因維修暫停開放至六月，商店照常營業。", "gloss": "temporarily adv. 暫時地", "pairs": "closed for repairs until June → temporarily closed", "analysis": "照常開放的是商店。"}}, {"audioKey": "a:voice23", "spoken": "We expected a bigger audience. In fact, numbers were unchanged, though many more teenagers came along.", "practice": {"question": "What changed?", "choices": "A  Youth participation rose.\nB  Fewer teenagers attended.\nC  Total attendance rose.", "answer": "A  Youth participation rose.", "passageZh": "原本預期觀眾會變多。實際上總人數不變，但青少年來得多了。", "gloss": "participation n. 參與", "pairs": "more teenagers came → youth participation rose", "analysis": "先區分預期與事實，再分清總數與子群。"}}, {"audioKey": "a:voice24", "spoken": "The soil stays damp all year, but it contains very few nutrients.", "practice": {"question": "How does the speaker describe the soil?", "choices": "A  Dry\nB  Fertile\nC  Moist", "answer": "C  Moist", "passageZh": "土壤全年潮濕，但養分很少。", "gloss": "moist adj. 濕潤的", "pairs": "damp ≈ moist", "analysis": "含水量高不代表肥沃，養分是另一項指標。"}}]
+const earWords=[
+ ['appointment','I need to change my appointment.','我需要更改預約。','n. 預約，約定','聽完整個詞，別只寫 point。'],
+ ['reproduction','A lack of food can affect reproduction.','食物不足可能影響繁殖。','n. 繁殖，也可指複製','此處談生物產生後代。'],
+ ['confidence','The course gave me more confidence.','這門課讓我更有信心。','n. 信心','give someone confidence，留意結尾的 /s/。'],
+ ['confident','I feel more confident now.','我現在更有信心了。','adj. 有信心的','feel confident，留意結尾的 /t/。'],
+ ['control','They have less control over their hours.','他們對工時的決定權較少。','n. 控制權，決定權','control over something 對某事的掌控。']
+].map(([lemma,spoken,zh,pos,tip])=>({lemma,spoken,zh,pos,tip,audioKey:'s:'+lemma,stars:'⭐⭐⭐'}))
+const matchCode=(x,s)=>String(x.source).match(s?/C\d+-T\d+-S\d+/g:/C\d+-T\d+-P\d+/g)||[]
+function tracks(t){
+ if(t)return [paraphraseData,listenBank]
+ const r=[],s=[]
+ for(const x of vocabData){
+  const p=matchCode(x,false),l=matchCode(x,true)
+  if(p.length||!l.length)r.push({...x,codes:p,latest:p.includes(x.latest)?x.latest:p.at(-1)})
+  if(l.length)s.push({...x,audioKey:'s:'+x.lemma,listenCode:l.at(-1)})
+ }
+ for(const x of earWords)if(!s.some(y=>y.lemma===x.lemma))s.push(x)
+ return [r,s]
+}
+function trackInfo(t,render=false){
+ const rows=tracks(t),counts=[]
+ const lines=rows.map((pool,i)=>{
+  const lap=lapState(t?(i?5:1):(i?4:3),pool)
+  const today=pool.filter(x=>day(db.cards[keyOf(x)]?.time||0)===date).length
+  const due=pool.filter(x=>db.cards[keyOf(x)]&&day(db.cards[keyOf(x)].due)<=date).length
+  const text=(i?'聽力':'閱讀')+' · 今天 '+today+' 張 · 已完成 '+lap.n+' 輪'
+  const detail='本輪 '+lap.done+'/'+lap.total+' 張 · 到期 '+due+' 張'
+  counts.push(text+' · '+detail)
+  return '<div style="flex:1 1 150px;min-width:0;padding:8px;background:var(--card-bg,#fff);border-radius:10px"><b>'+text.split(' · 今天')[0]+' · 今天 '+today+' 張</b><br>已完成 '+lap.n+' 輪<progress style="display:block;width:100%;accent-color:'+(i?'#078573':'#2686c1')+'" value="'+lap.done+'" max="'+(lap.total||1)+'"></progress><small>'+detail+'</small></div>'
+ })
+ if(render)$('trackInfo').innerHTML=(!t&&$('startup')&&!window.wordsReady)?'載入聽閱進度中…':'<div style="display:flex;gap:6px;flex-wrap:wrap;margin:9px 0;font-size:14px">'+lines.join('')+'</div><small>每張自評一次算一輪，重複不加張數。'+(t?'聽力為 AI 原創，使用裝置朗讀。':'閱讀含 AI 補充。聽力須播放後自評。')+'</small>'
+ return subject(t)+'｜'+counts.join('｜')
+}
+let sound=null,muted=false
+function silence(){if(sound){sound=null;window.speechSynthesis?.cancel()}}
+function hear(rate){
+ const x=queue[0],status=$('audioNote')
+ if(!x?.audioKey||!status)return
+ silence()
+ const fail=()=>{status.textContent='無法播放，請檢查裝置語音或跳過。'}
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return fail()
+ try{
+  const u=new SpeechSynthesisUtterance(x.spoken||x.lemma)
+  sound=u;u.lang='en-GB';u.rate=rate
+  status.textContent='準備播放…'
+  u.onstart=()=>{if(sound===u)status.textContent='播放中…'}
+  u.onend=()=>{if(sound!==u)return;sound=null;x.heard=true;status.textContent='聽完再揭曉。';$('audioReveal').hidden=false}
+  u.onerror=()=>{if(sound===u){sound=null;fail()}}
+  speechSynthesis.speak(u)
+ }catch{sound=null;fail()}
+}
+function skipSound(all=false){
+ if(!queue[0]?.audioKey)return
+ silence();queue.shift()
+ if(all){muted=true;queue=queue.filter(x=>!x.audioKey)}
+ show()
+}
+function weaveAudio(t,n){
+ const [r,s]=tracks(t),card=x=>db.cards[keyOf(x)],today=x=>card(x)&&day(card(x).time)===date
+ const pressure=pool=>pool.reduce((v,x)=>v+(card(x)&&day(card(x).due)<=date?3-card(x).g:0),0)/pool.length
+ const diff=pressure(s)-pressure(r)
+ const share=diff > .01 ? .6 : diff < -.01 ? .4 : .5
+ const due=order(s.filter(card)).sort((x,y)=>card(x).g-card(y).g)
+ const fresh=shuffle(s.filter(x=>!card(x))).sort((x,y)=>tier(x)-tier(y))
+ const special=fresh.find(x=>x.spoken&&x.lemma)
+ if(special)fresh.unshift(...fresh.splice(fresh.indexOf(special),1))
+ const a=[]
+ while(due.length||fresh.length){
+  const pick=(a.length%3===(slot<2?2:0)?(slot<2?fresh:due):(slot<2?due:fresh))
+  const x=pick.shift()||fresh.shift()||due.shift()
+  a.push({...x,why:'聽力 · '+(card(x)?'到期重測':'首測')+' · '+(x.listenCode||'AI 原創')})
+ }
+ const visual=queue.filter(x=>!today(x)),out=[],seen=new Set()
+ let sa=s.filter(today).length,ra=r.filter(today).length
+ const total=sa+ra;sa=Math.max(0,Math.min(total,Math.min(total*share+1,Math.max(total*share-1,sa))));ra=total-sa
+ while(out.length<n&&(visual.length||a.length)){
+  const useSound=a.length&&(!visual.length||(sa+ra+1)*share>sa+.5)
+  const x=(useSound?a:visual).shift()
+  if(x.lemma&&seen.has(x.lemma))continue
+  if(x.lemma)seen.add(x.lemma)
+  if(useSound)sa++;else{ra++;x.why='閱讀 · '+x.why}
+  out.push(x)
+ }
+ queue=out
+}
+function poolFor(t){return tracks(t)[0]}
 const tier=x=>{
  const c=db.cards[keyOf(x)]
  if(c?.g===0||c?.hard||x.question||['restrict','necessarily','bring forward','arbitrary'].includes(x.lemma))return 0
@@ -568,7 +654,7 @@ function observeSize(t){
 }
 function lapState(group,rows){
  const log=db.laps[group],end=log.length?log[log.length-1][0]:0
- const waiting=group===0&&$('startup')&&!window.wordsReady
+ const waiting=[0,3,4].includes(group)&&$('startup')&&!window.wordsReady
  let done=0,latest=end
  const pending=x=>{
   const r=db.cards[keyOf(x)]
@@ -581,7 +667,7 @@ function lapState(group,rows){
   return lapState(group,rows)
  }
  const n=log.length,last=n?log[n-1]:null,total=rows.length
- const name=['生詞','改寫全庫','真題錯題'][group]
+ const name=['原全庫','閱讀改寫','真題錯題','閱讀生詞','聽力生詞','聽力改寫'][group]
  const title=name+' · 已完成 '+n+' 輪'
  const hit=last&&day(last[0])===date
  const recent=last?(hit?'🏆 今天完成第 '+n+' 輪':'上輪完成於 '+day(last[0]))+'（'+last[1]+' 張）':''
@@ -611,7 +697,7 @@ function progress(t){
  for(let j=6;j>=0;j--){
   const d=day(Date.now()-j*DAY),size=db.sizes[d]?.[t]
   if(size){if(previous)added+=Math.max(0,size-previous);previous=size}
-  const n=Object.keys(db.events[d]||{}).filter(k=>k.startsWith(t?'p:':'v:')).length
+  const n=rows.filter(x=>db.events[d]?.[keyOf(x)]).length
   if(n)daysUsed++
   attempts+=n
  }
@@ -623,8 +709,8 @@ function progress(t){
  let advice=late?'先清逾期，優先核心卡。':'按今日推薦繼續。'
  if(days&&today<goal)advice+=' 今日首測還差 '+(goal-today)+' 張。'
  if(daysUsed>=3&&days&&(projected<N||coreLate>0||added>first))advice+=' 完成新真題和打卡後，可再練 5 分鐘。'
- const lap=lapState(t,rows),realLap=t?lapState(2,rows.filter(x=>x.question)):null
- const brief=subject(t)+' '+seen+'/'+N+' 已測 · 逾期 '+late+' · '+(days?'距考試 '+days+' 天':'已到考期')
+ const lap=lapState(t?1:3,rows),realLap=t?lapState(2,rows.filter(x=>x.question)):null
+ const brief='閱讀'+subject(t)+' '+seen+'/'+N+' 已測 · 逾期 '+late+' · '+(days?'距考試 '+days+' 天':'已到考期')
  const forecast=!days?'已到設定考期，請確認日期。':!daysUsed?'評卡後開始估算。':(daysUsed<7?'初估':'近七天估算')+'考前首測覆蓋 '+pct(projected)+'，按現有庫約 '+(attempts/span*Math.max(0,days-1)/N).toFixed(1)+' 輪等效練習量（預估含重測，不計入完成輪數）。'
  return {brief,goal,today,late,unseen,due,lap,realLap,
  report:brief+'｜'+lap.brief+(realLap?'｜'+realLap.brief:'')+' · 今日首測 '+today+' · 跨日連續掌握≥2 天 '+(status[4]+status[5])+' · '+forecast,
@@ -646,6 +732,7 @@ function updatePlan(force=false){
  stamp=id
  observeSize(t)
  const p=progress(t)
+ trackInfo(t,true)
  $('pbrief').textContent=p.brief+' · '+(p.lap.hit?'🏆 ':'')+'已完成 '+p.lap.n+' 輪'+(p.realLap?' · 真題錯題 '+p.realLap.n+' 輪':'')
  $('pbody').innerHTML=p.html
  $('pexam').value=exam()
@@ -670,8 +757,8 @@ function retention(t,end=date){
  const anchor=Date.parse(end+"T00:00:00+08:00")
  let n=0,y=0
  for(let j=0;j<7;j++){let d=day(anchor-86400000*j);n+=count(d,2+t*2);y+=count(d,3+t*2)}
- const pending=Object.entries(db.cards).filter(([k,c])=>k.startsWith(t?'p:':'v:')&&day(c.due)<=date).length
- return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+(end===day()?'，待複習 '+pending:'（截至 '+end+'）')
+ const pending=t||combined()?tracks(t).flat().filter(x=>{const c=db.cards[keyOf(x)];return c&&day(c.due)<=date}).length:null
+ return subject(t)+'近七天到期重測自評掌握 '+(n?y+'/'+n:'尚無紀錄')+(end===day()?(pending===null?'':'，待複習 '+pending):'（截至 '+end+'）')
 }
 function more(){
  tick()
@@ -703,7 +790,7 @@ function paint(){
  $('cgo').textContent=run?'暫停':a[slot]===600?'已達標':a[slot]?'繼續計時':(['deck','quiz'].includes(view)?'開始計時':'開始 10 分鐘')
  $('cgo').disabled=!run&&a[slot]===600
 }
-function stop(t=''){extra=run=false;note=t;write();paint()}
+function stop(t=''){silence();extra=run=false;note=t;write();paint()}
 function tick(){
  let now=Date.now()
  if(day()!==date){date=day();manual=false;slot=preferred(type());hide();stop('新的一天，請重新開始');return}
@@ -720,7 +807,7 @@ function tick(){
  }
  let a=(db.days[date]??={})[device]??=[0,0,0,0]
  a[slot]=Math.min(600,a[slot]+secs);write()
- if(totals()[slot]===600){manual=false;let done=labels[slot];stop(done+' 完成 ✓');slot=preferred(type());if(view==='deck'||view==='quiz')view='finished';paint();return}
+ if(totals()[slot]===600){muted=false;manual=false;let done=labels[slot];stop(done+' 完成 ✓');slot=preferred(type());if(view==='deck'||view==='quiz')view='finished';paint();return}
  paint()
 }
 function start(){if(!run&&!view&&!manual)slot=preferred(type());let was=run;tick();if(was&&!run)return;if(run)return stop();if(totals()[slot]>=600)return
@@ -730,7 +817,7 @@ function pick(i){tick();stop()
  if(!combined()&&i%2===0){location.href=location.protocol==='file:'?'01-生词极速检索中心.html#vocab':'./#vocab';return}
  if(combined())switchMainView(i%2?'paraphrase':'vocab')
  slot=i;manual=true;hide();paint()}
-function report(d=date){let a=totals(d);return '雅思打卡 '+d+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/'+fmt(4*cap(d))+(sum(a)===4*cap(d)?' 已完成':'，還差 '+fmt(4*cap(d)-sum(a)))+summaryQ(d)+'｜另加練 生詞 '+fmt(count(d,0))+'、改寫 '+fmt(count(d,1))+'｜'+retention(0,d)+'｜'+retention(1,d)+(d===date?'｜'+(combined()?[0,1]:[1]).map(i=>progress(i).report).join('｜'):'')}
+function report(d=date){let a=totals(d);return '雅思打卡 '+d+'｜'+labels.map((l,i)=>l+' '+fmt(a[i])).join('，')+'｜'+fmt(sum(a))+'/'+fmt(4*cap(d))+(sum(a)===4*cap(d)?' 已完成':'，還差 '+fmt(4*cap(d)-sum(a)))+summaryQ(d)+'｜另加練 生詞 '+fmt(count(d,0))+'、改寫 '+fmt(count(d,1))+'｜'+retention(0,d)+'｜'+retention(1,d)+(d===date?'｜'+(combined()?[0,1]:[1]).map(i=>trackInfo(i)+'｜'+progress(i).report).join('｜'):'')}
 function mountReports(){
  const field=$('reportDay'),box=$('byDate'),btn=$('copyDay'),feedback=$('copyFeedback')
  const today=()=>day(Date.now()),yesterday=()=>day(Date.now()-86400000)
@@ -770,15 +857,17 @@ async function copy(){tick();const t=report();try{await navigator.clipboard.writ
 function save(){tick();write();let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:3,report:report(),...db})],{type:'application/json'}));a.download='雅思進度-'+date+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 async function load(input){try{if(!input.files[0]||input.files[0].size>5000000)throw Error()
  let x=JSON.parse(await input.files[0].text());if(x.version!==3)throw Error();stop();merge(x);write();updatePlan(true);slot=preferred(type());hide();paint();msg('已合併，'+report())}catch{msg('無法匯入，請選擇本看板匯出的 JSON。')}input.value=''}
-const keyOf=x=>x.lemma?'v:'+x.lemma:'p:'+x.id
+const keyOf=x=>x.audioKey||(x.lemma?'v:'+x.lemma:'p:'+x.id)
 function buttons(x,mini=false){
  const k=keyOf(x),c=db.cards[k],id=encodeURIComponent(k).replaceAll("'",'%27')
  return '<div class="ratings" onclick="event.stopPropagation()">'+grades.map((g,i)=>'<button class="'+(c?.g===i?'sel':'')+'" onclick="coach.rate(this,decodeURIComponent(\''+id+'\'),'+i+','+mini+')">'+g+'</button>').join('')+'<small>'+(c?'下次 '+day(c.due):'')+'</small></div>'
 }
 function rate(b,k,g,mini){
+ if(/^[sa]:/.test(k)&&(!queue[0]?.heard||keyOf(queue[0])!==k))return
+ silence()
  let c=db.cards[k],prev=c?.wins||0,base=c&&day(c.time)===date?c.base||0:prev,level=g===2?Math.min(4,c?.g===2?c.level+(day(c.time)===day()?0:1):0):0
  let now=Date.now(),days=g===0?1:g===1?2:[7,14,30,60,90][level]
- if(c&&day(c.due)<=date){let i=k.startsWith('p:')?4:2,a=counters();a[i]++;if(g===2)a[i+1]++}
+ if(c&&day(c.due)<=date){let i=/^[pa]:/.test(k)?4:2,a=counters();a[i]++;if(g===2)a[i+1]++}
  if(mini&&queue[0]?.fromCode)db.turns[type()+':'+queue[0].fromCode]=now
  db.cards[k]=g===2&&c&&c.g===2&&day(c.due)>date?{...c,time:now}:{time:now,due:now+days*86400000,g,level}
  const wins=g===2?Math.min(3,base+1):0
@@ -809,8 +898,8 @@ function source(code){
  
  $('cchosen').textContent=chosen;deck('recent')
 }
-function hide(){view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
-function panel(s){let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
+function hide(){silence();muted=false;view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
+function panel(s){silence();let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
 function shuffle(list){
  let out=list.slice()
  for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
@@ -930,7 +1019,7 @@ function mixReview(t,pool,due,fresh,plan,n){
 function deck(which='today',skip=false){
  if(which==='today'&&!skip&&autoCheck(true))return
  mode=which;view='deck'
- const t=type(), pool=t?paraphraseData:vocabData
+ const t=type(), pool=which==='today'?poolFor(t):(t?paraphraseData:vocabData)
  const recent=x=>t?x.passage_code===chosen:x.codes.includes(chosen)
  const c=x=>db.cards[keyOf(x)]
  const priority=a=>shuffle(a).sort((x,y)=>Number(!!(x.tags?.includes('expansion')||x.addedByAI))-Number(!!(y.tags?.includes('expansion')||y.addedByAI)))
@@ -965,7 +1054,7 @@ function deck(which='today',skip=false){
   take(fill,n-queue.length,'本輪未測')
  }
  if(!queue.length)take(pool.filter(x=>day(c(x).time)!==date).sort((a,b)=>c(a).due-c(b).due),n,'提前鞏固')
- if(!extra)mixReview(t,pool,due,fresh,plan,n)
+ if(!extra){mixReview(t,pool,due,fresh,plan,n);if(!muted)weaveAudio(t,n)}
  
  }
  show()
@@ -995,10 +1084,22 @@ function show(){
  if(!x&&mode==='today'&&autoCheck())return
  if(!x){view='';return panel('本輪結束。有餘時按「回今日推薦」，時間到就停。')}
  let q,a
- if(x.lemma){
+ if(x.audioKey&&!x.lemma){
+ const base=x.practice,options=shuffle(base.choices.split('\n')).map((v,i)=>'ABC'[i]+v.slice(1))
+ const z={...base,choices:options.join('\n'),answer:options.find(o=>o.slice(1)===base.answer.slice(1))}
+ q=part('單選題 · Choose ONE letter, A, B or C.',z.question)+part('選項',z.choices)
+ a=part('正確答案',z.answer,'correctFirst')+part('AI 朗讀稿',x.spoken)+practiceAnswer(x,true)+part('中文翻譯',z.passageZh)
+ }else if(x.pos&&x.audioKey){
+ a=part('正確拼寫',x.lemma,'correctFirst')+part('AI 朗讀稿',x.spoken)+part('中文翻譯',x.zh)+part('詞性與語境義',x.pos)+part('辨聽重點',x.tip)
+ }else if(x.lemma){
  let y=x
- const source=x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
+ const source=x.listenCode||x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
  let header=y.def.split('<br>•')[0],context=y.def.split(/【真题原句[^：<]*：/).slice(1).map(t=>t.split('<br>•')[0].split('**輔助例句')[0]).join('<br><br>')
+ if(mode==='today'&&context){
+ const pieces=context.split(/<br>(?=`C\d+-T\d+-[PS]\d+)/)
+ const keep=pieces.filter(s=>x.audioKey?/C\d+-T\d+-S\d+/.test(s):!/C\d+-T\d+-S\d+/.test(s))
+ if(keep.length)context=keep.join('<br>')
+ }
  if(/尚未定位|沒有卷號/.test(context))context+=' <br>**補充例句（非真題）**　'+(y.def.split('**輔助例句與註解**')[1]||'').split('<br>')[0]
  q='<b class="word">'+clean(x.lemma)+'</b>　'+clean(y.phonetic)+' <button onclick="coach.speak()">🔊</button><br>先說出這篇的意思和一個搭配。'
  a=formatMarkdown(header)+(context?'<br><br>'+formatMarkdown(context,true):'')
@@ -1015,7 +1116,11 @@ function show(){
  q=practicePrompt(x)
  a=practiceAnswer(x)
  }
- panel('<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
+ if(x.audioKey){
+ if(x.lemma){q='聽後回想拼寫和意思。';if(!x.pos)a=part('正確拼寫',x.lemma+'  '+(x.phonetic||''),'correctFirst')+a}
+ q+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button onclick="coach.hear(1)">▶ 播放</button><button onclick="coach.hear(.85)">慢聽</button><button onclick="coach.skipSound()">跳過</button><button onclick="coach.skipSound(true)">本次只讀</button></div><small id="audioNote">裝置合成音 · 靠重播才懂請選「模糊」</small>'
+ }
+ panel('<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
 }
 const drillHints=[["方法簡單，但涵蓋所有相關因素。", "方法過於簡化，未能涵蓋所有因素。"], ["活動吸引到比去年更多的支持者。", "活動目標更容易達成了。"], ["曾認為該物種在四千年前消失，新證據將時間推遲了一千五百年。", "牠約在兩千五百年前消失。"], ["工人給銅線包上橡膠。", "線本身是什麼材料做的？"], ["新大樓能耗較低。", "營運成本下降了。"], ["部分參與者表示有改善。", "所有參與者都表示有改善。"], ["公司聘請兩位工程師改良產品。", "這兩位工程師創辦了公司。"], ["研究發現睡眠與考試分數相關。", "睡得更久使分數提高。"], ["博物館把展覽延期到六月，屆時如期開幕。", "展覽被取消了。"], ["只有會員可以使用檔案庫。", "非會員也能使用檔案庫。"], ["位於稱作島葉的區域內的細胞率先反應。", "這些細胞位於哪個區域？"], ["公司把生產成本降低了 15%，降至八萬五千英鎊。", "新的成本是一萬五千英鎊。"], ["模型漏掉兩個關鍵因素，導致預測不可靠。", "模型過於簡單，無法作出可靠預測。"], ["新計畫較省錢，但完成時間更長。", "新計畫會更快完成。"], ["最早的聚落原定年為距今九百年，新證據顯示它早兩百年建成。", "聚落建於七百年前。"], ["工人把灰泥塗在磚牆上。", "塗層用的是哪種材料？"], ["工廠減少用水，總營運成本卻上升了。", "工廠營運更省錢了。"], ["除一人外所有人都完成了問卷。", "所有參與者都完成了問卷。"], ["建築師設計劇院，當地銀行出資。", "銀行為劇院出資。"], ["新橋開通後，騎自行車的人數增加了。", "新橋是人數增加的主因。"], ["比賽取消，不再舉行。", "比賽只是延期。"], ["只有員工可進實驗室，Maya 是員工。", "Maya 昨天進過實驗室。"], ["實驗室檢驗了取自 Orin 湖的樣本。", "湖名是什麼？"], ["產量由八十噸升至一百噸。", "產量增加二十噸。"]]
 const drillMeta=[
@@ -1227,11 +1332,11 @@ function stats(){
 }
 function weak(){
  view='weak'
- let t=type(),pool=t?paraphraseData:vocabData
+ let t=type(),pool=tracks(t).flat()
  let weak=pool.filter(x=>db.cards[keyOf(x)]?.g<2),due=pool.filter(x=>{let c=db.cards[keyOf(x)];return c&&day(c.due)<=date})
  let traps={}
  if(t)for(let x of weak)if(x.trap)traps[x.trap]=(traps[x.trap]||0)+1
- let names=weak.map(x=>t?x.passage_code+' '+(x.number||'AI'):x.lemma)
+ let names=weak.map(x=>(x.audioKey?'聽力 ':'閱讀 ')+(t?(x.audioKey?x.practice.gloss:x.passage_code+' '+(x.number||'AI')):x.lemma))
  panel('<b>'+subject(t)+' · 我的弱點</b>'+(t?weakQ():'')+'<div class="cb co">目前到期 '+due.length+' 張 · 自評薄弱 '+weak.length+' 張\n'+clean(names.slice(0,12).join(' · '))+(t?'\n'+clean(Object.entries(traps).sort((a,b)=>b[1]-a[1]).map(([k,n])=>k+' × '+n).join('、')):'')+'</div>')
 }
 let ready=false
@@ -1241,12 +1346,12 @@ function boot(){
  ready=true;slot=preferred(type());sourcesForPage()
  $('cslots').innerHTML=labels.map((l,i)=>'<button id="cs'+i+'" onclick="coach.pick('+i+')">'+l+'<b></b><i></i></button>').join('')
  for(let ev of ['pointerdown','keydown','scroll','touchstart'])document.addEventListener(ev,()=>{if(run&&Date.now()-active>90000)stop('已暫停，按繼續');active=Date.now()},{capture:true,passive:true})
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)stop('已暫停');else tick()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence();if(document.hidden&&run)stop('已暫停');else tick()})
  window.addEventListener('pagehide',()=>stop())
  window.addEventListener('storage',e=>{if(e.key===key){read();updatePlan(true);if(view==="stats")stats();if(view==='weak')weak();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
  planBoot();setInterval(tick,1000);paint()
 }
-return {practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,speak:()=>playWord(queue[0].lemma)}
+return {practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,hear,skipSound,speak:()=>playWord(queue[0].lemma)}
 })();
 
 
@@ -6126,11 +6231,7 @@ document.getElementById('stage').textContent='可開始打卡 · 正在載入完
   add('strong',x.label);add('div',x.meaning)
   if(x.collocation){add('strong','搭配補充');add('div',x.collocation)}
   if(x.general&&x.general!==x.meaning){add('strong',x.w.includes('-')&&!get(lex,x.w)?'分詞參考':'常見詞性與意思');add('div',x.general.replace(/\ba\. /g,'adj. '))}
-  for(let g=0;g<3;g++){
-  const a=x.laps?.[g]
-  if(Array.isArray(a)&&a.length>db.laps[g].length&&a.length<=9999&&a.every((r,j)=>Array.isArray(r)&&r.length===2&&Number.isSafeInteger(r[0])&&r[0]>(j?a[j-1][0]:0)&&r[0]<=Date.now()+86400000&&Number.isSafeInteger(r[1])&&r[1]>0))db.laps[g]=a
- }
- if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
+  if(x.exam&&x.exam!==x.general&&x.exam!==x.meaning){add('strong','雅思常見用法');add('div',x.exam)}
   if(x.work){add('strong','生活與職場');add('div',x.work)}
   const link=add('a','劍橋英漢詞典 ↗');link.href='https://dictionary.cambridge.org/dictionary/english-chinese-traditional/'+encodeURIComponent(x.w);link.target='_blank';link.rel='noopener noreferrer'
   Object.assign(pop.style,{display:'block',visibility:'visible',left:'12px',top:'0px'})
