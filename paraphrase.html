@@ -976,6 +976,10 @@ function part(title,body,cls=''){
 function practicePrompt(x,review=false){
  const z=x.practice||x,ai=!!x.practice,judge=/^(TRUE|YES) \//.test(z.rule)
  const info=review?'':[x.passage_code,ai?'AI 原創':x.number,z.kind.replace('AI 原創','')].filter(Boolean).join(' · ')
+ if(ai){
+  const limit=judge?'':'<div class="learnPart"><b>'+clean(z.rule.split(' · ')[0])+'</b></div>'
+  return (info?'<b>'+clean(info)+'</b>':'')+limit+part('題幹',z.question)+part('選項',judge?z.rule:z.choices)+part('AI 原創短文',z.passage)
+ }
  const rule=judge?practiceRule(z.rule).split('\n')[0]:z.rule
  const opts=judge?practiceRule(z.rule).split('\n')[1]:z.choices
  const reading=z.sections?'<div class="learnPart"><strong>對應原文 · 比較各段後選一項</strong><button type="button" onclick="event.stopPropagation();const a=[...this.parentElement.querySelectorAll(\'details\')],open=a.some(d=>!d.open);a.forEach(d=>d.open=open);this.textContent=open?\'收合全部段落\':\'展開全部段落\'">展開全部段落</button>'+Object.entries(z.sections).map(([k,t])=>'<details onclick="event.stopPropagation()"><summary>段落 '+k+'</summary>'+clean(t)+'</details>').join('')+'</div>':part(ai?'AI 原創短文':'對應原文',z.fullText||z.passage)
@@ -983,7 +987,7 @@ function practicePrompt(x,review=false){
 }
 function practiceAnswer(x,quick=false){
  const z=x.practice||x
- return (quick?'':part('正確答案',z.answer,'correctFirst')+((z.sections||z.fullText)?part('定位原文',z.passage)+part('定位句翻譯',z.passageZh):''))+part('詞性與語境義',z.gloss)+part('同義詞改寫',z.pairs.split('；').join('\n'),'learnBlue')+part('考官陷阱',z.analysis,'learnGold')
+ return (quick?'':part('正確答案',z.answer,'correctFirst')+((z.sections||z.fullText)?part('定位原文',z.passage)+part('定位句翻譯',z.passageZh):''))+part('詞性與語境義',z.gloss)+part('同義詞改寫',z.pairs.split('；').join('\n'),'learnBlue')+part('考官陷阱',z.analysis,'learnGold')+(!quick&&x.practice?practiceHint(z).replace('查看中文提示','核對中文翻譯'):'')
 }
 function show(){
  let x=queue[0]
@@ -1198,8 +1202,8 @@ function quiz(i=-1,auto=false){
  const [p,q,a]=drills[i]
  const [passageZh,questionZh]=drillHints[i]
  const [gloss,pairs,analysis]=drillMeta[i],short=q.includes('ONE WORD')
- const testItem={practice:{kind:short?'簡答題':'判斷題',passage:p,question:q.replace(/ ONE WORD ONLY$/,''),passageZh,questionZh,rule:short?'ONE WORD ONLY · 從短文選一個詞作答':'TRUE / FALSE / NOT GIVEN',answer:a.split(' · ')[0],gloss,pairs,analysis}}
- panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。先讀短文作答，揭曉後點對錯，再繼續。':'')+'<div class="cb">'+practicePrompt(testItem)+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb">'+practiceAnswer(testItem)+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
+ const testItem={practice:{kind:short?'簡答題':'判斷題',passage:p,question:q.replace(/ ONE WORD ONLY$/,''),passageZh,questionZh,rule:short?'ONE WORD ONLY':'TRUE / FALSE / NOT GIVEN',answer:a.split(' · ')[0],gloss,pairs,analysis}}
+ panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。':'')+'<div class="cb">'+practicePrompt(testItem)+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb">'+practiceAnswer(testItem)+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
 }
 function grade(ok){
  if(!['quiz','finished'].includes(view)||!attempt||typeof ok!=='boolean')return
