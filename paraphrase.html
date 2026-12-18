@@ -541,7 +541,7 @@ function merge(x){
  }
  for(const [id,r] of Object.entries(x.quiz||{})){
  if(!/^d[a-z0-9-]{3,80}$/.test(id)||!r||!Number.isInteger(r.i)||r.i<0||r.i>=24||typeof r.ok!=='boolean'||!Number.isSafeInteger(r.time)||!Number.isSafeInteger(r.rev)||r.time<0||r.time>Date.now()+86400000)continue
- if(!db.quiz[id]||db.quiz[id].rev<r.rev)db.quiz[id]={i:r.i,ok:r.ok,time:r.time,rev:r.rev}
+ if(!db.quiz[id]||db.quiz[id].rev<r.rev)db.quiz[id]={i:r.i,ok:r.ok,time:r.time,rev:r.rev,slot:[1,3].includes(r.slot)?r.slot:undefined}
  }
  for(const [k,c] of Object.entries(x.cards)){
  if(!/^[vp]:.{1,100}$/.test(k)||![0,1,2].includes(c.g)||!Number.isSafeInteger(c.time)||!Number.isSafeInteger(c.due)||![0,1,2,3,4].includes(c.level))continue
@@ -688,7 +688,7 @@ function paint(){
  labels.forEach((l,i)=>{let b=$('cs'+i);b.hidden=i%2!==t;b.className=i===slot?'sel':'';b.querySelector('b').textContent=(a[i]===600?'✓ ':'')+fmt(a[i]);b.querySelector('i').style.width=a[i]/6+'%'})
  $('cquiz').hidden=!t
  $('ctools').className=t?'ctools para':'ctools'
- $('cplan').textContent=(slot<2?'早上先測到期卡，再輪流抽近期篇章。':'晚上優先輪抽已入庫的新篇，再補到期卡和舊篇。')+(t?'先找證據、想答案，再揭曉陷阱。':'先回想篇中意思和一個搭配，再揭曉。')
+ $('cplan').textContent=(slot<2?'早上先測到期卡，再輪流抽近期篇章。':'晚上優先輪抽已入庫的新篇，再補到期卡和舊篇。')+(t?'自動穿插弱點、跨篇與換題驗證，不用另選。':'自動穿插弱點與跨篇抽查，先回想再揭曉。')
  $('cmsg').textContent=n===1200?'本科今日已完成 ✓':note||labels[slot]+' 還差 '+fmt(600-a[slot])
  if(view==='stats'&&$('ctoday'))$('ctoday').textContent=row(date,t)
  $('cfloat').hidden=!run&&!note
@@ -785,7 +785,7 @@ function rate(b,k,g,mini){
  Object.assign(db.cards[k],{firstTap:c&&day(c.time)===date?(c.firstTap||c.time):now,first:c?c.first:date,base,wins,hard:g===0||!!c?.hard})
  observeSize(type());(db.events[date]??={})[k]=1
  write();updatePlan(true)
- if(mini){queue.shift();show();return}
+ if(mini){queue.shift();if(mode==='today'&&autoCheck())return;show();return}
  if(view==='weak')weak();let el=b.parentNode;el.querySelectorAll('button').forEach((btn,i)=>btn.className=i===g?'sel':'');el.querySelector('small').textContent='下次 '+day(db.cards[k].due)
 }
 function order(pool){
@@ -848,8 +848,87 @@ function freshCards(pool,t){
  }
  return list
 }
+
+// One automatic transfer check per timed paraphrase slot, with delayed paired retries.
+const autoOffered=new Set()
+function autoCheck(retryOnly=false){
+ if(!run||extra||!type()||slot%2!==1||totals()[slot]>=540)return false
+ const token=date+'-'+slot
+ const rows=historyQ(),today=rows.filter(r=>day(r.time)===date)
+ if(autoOffered.has(token)||today.some(r=>r.slot===slot||(r.slot==null&&(new Date(r.time+28800000).getUTCHours()<18?1:3)===slot)))return false
+ const blocked=new Set(today.map(r=>r.i%12))
+ const retry=pending().find(r=>day(r.time)<date&&!blocked.has(r.i%12))
+ let i=retry?(retry.i+12)%24:-1
+ if(i<0&&retryOnly)return false
+ if(i<0){
+  const clues=[/程度|評價|過於|過度/,/比較|最高級|排名/,/時間|先後|年份/,/材料|塗層|coating/i,/成本|用量|費用/,/部分|全部|範圍|所有/,/人物|身份|角色|主語/,/因果|原因|推論/,/延期|取消|推遲/,/資格|限制|條件/,/修飾|指代|定語/,/增量|終值|增幅/]
+  const weights=clues.map(()=>0)
+  for(const x of paraphraseData){
+   const c=db.cards[keyOf(x)]
+   if(!c||c.g===2)continue
+   const age=Math.max(0,(Date.now()-c.time)/DAY)
+   clues.forEach((re,j)=>{if(re.test(x.analysis||''))weights[j]+=(2-c.g)/(1+age/7)})
+  }
+  const last=new Map(),byTopic=new Map()
+  for(const r of rows){last.set(r.i,r.time);byTopic.set(r.i%12,r.time)}
+  const candidates=shuffle(drills.map((_,j)=>j)).filter(j=>!blocked.has(j%12)&&(!byTopic.has(j%12)||Date.now()-byTopic.get(j%12)>=7*DAY))
+  i=candidates.sort((a,b)=>Number(last.has(a))-Number(last.has(b))||weights[b%12]-weights[a%12]||(last.get(a)||0)-(last.get(b)||0))[0]
+ }
+ if(i==null)return false
+ autoOffered.add(token)
+ quiz(i,true)
+ return true
+}
+function mixReview(t,pool,due,fresh,plan,n){
+ const c=x=>db.cards[keyOf(x)],code=x=>x.fromCode||(t?x.passage_code:x.latest||x.codes[0])
+ const used=new Set(),picked=[],seenCodes=new Set()
+ const next=(items,why)=>{
+  const eligible=x=>!used.has(keyOf(x))
+  const x=items.find(y=>eligible(y)&&!seenCodes.has(code(y)))||items.find(eligible)
+  if(!x)return
+  used.add(keyOf(x));seenCodes.add(code(x))
+  picked.push({...x,why:why+' · '+(code(x)||subject(t))})
+ }
+ const score=x=>Math.max(0,(Date.parse(date)-Date.parse(day(c(x).due)))/DAY)+[6,3,0][c(x).g]+(c(x).hard?1:0)-Math.min(3,c(x).wins||0)
+ const ranked=due.slice().sort((a,b)=>score(b)-score(a))
+ const weak=ranked.filter(x=>c(x).g<2)
+ const recent=day(Date.now()-6*DAY)
+ const older=x=>(reviewDates[t][code(x)]||'')<recent
+ const cross=shuffle(pool.filter(x=>older(x)&&!c(x))).sort((a,b)=>tier(a)-tier(b))
+ const quota=Math.min(n-1,Math.ceil(n*(plan.late>n||weak.length>=n ? .75 : slot<2 ? .6 : .4)))
+ const review=()=>next(ranked.filter(x=>c(x).g<2&&!used.has(keyOf(x))).length?weak:ranked,'到期重測')
+ if(slot<2&&ranked.length)next(ranked,c(ranked[0]).g<2?'弱點重測':'到期重測')
+ else if(fresh.length)next(fresh,'近期首測')
+ else if(ranked.length)review()
+ else next(queue,'跨篇抽查')
+ if(weak.some(x=>!used.has(keyOf(x))))next(weak,'弱點重測')
+ else if(slot>=2)review()
+ const oldDue=ranked.filter(x=>older(x)&&!used.has(keyOf(x)))
+ next(oldDue.length?oldDue:cross,'跨篇抽查')
+ if(!picked.some(x=>!c(x)))next(fresh,'近期首測')
+ while(picked.length<n&&picked.filter(x=>c(x)).length<quota){
+  const size=picked.length;review();if(size===picked.length)break
+ }
+ for(const x of queue.concat(fresh,ranked)){
+  if(picked.length>=n)break
+  if(!used.has(keyOf(x)))next([x],c(x)?'間隔複習':'全庫首測')
+ }
+ queue=picked.slice(0,n)
+ if(!t){
+  for(const x of queue){
+   const raw=x.def.split('职场实战】**：')[1]?.split(/[•<]/)[0]||''
+   const pair=raw.match(/^\s*\*(.+[.!?])\*（(.+)）\s*$/)
+   if(!pair)continue
+   const sentence=pair[1].replace(/\s*\([^()]*\)/g,'').replace(/[`*]/g,'')
+   if(/[<>\u3400-\u9fff]/.test(sentence)||!sentence.toLowerCase().split(/[^a-z'-]+/).includes(x.lemma.toLowerCase()))continue
+   x.contextCheck=[sentence,pair[2]]
+   break
+  }
+ }
+}
+
 function deck(which='today',skip=false){
- if(type()&&which==='today'&&!skip&&pending().some(r=>day(r.time)<date)){let r=pending().find(r=>day(r.time)<date);return quiz((r.i+12)%24,true)}
+ if(which==='today'&&!skip&&autoCheck(true))return
  mode=which;view='deck'
  const t=type(), pool=t?paraphraseData:vocabData
  const recent=x=>t?x.passage_code===chosen:x.codes.includes(chosen)
@@ -886,6 +965,7 @@ function deck(which='today',skip=false){
   take(fill,n-queue.length,'本輪未測')
  }
  if(!queue.length)take(pool.filter(x=>day(c(x).time)!==date).sort((a,b)=>c(a).due-c(b).due),n,'提前鞏固')
+ if(!extra)mixReview(t,pool,due,fresh,plan,n)
  
  }
  show()
@@ -904,6 +984,7 @@ function practiceAnswer(x){
 function show(){
  let x=queue[0]
  if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
+ if(!x&&mode==='today'&&autoCheck())return
  if(!x){view='';return panel('本輪結束。有餘時按「回今日推薦」，時間到就停。')}
  let q,a
  if(x.lemma){
@@ -913,6 +994,10 @@ function show(){
  q='<b class="word">'+clean(x.lemma)+'</b>　'+clean(y.phonetic)+' <button onclick="coach.speak()">🔊</button><br>先說出這篇的意思和一個搭配。'
  a=formatMarkdown(header)+(context?'<br><br>'+formatMarkdown(context,true):'')
 
+ if(x.contextCheck){
+  q+='<div class="learnPart"><strong>換句練習 · 職場例句</strong>'+clean(x.contextCheck[0])+'<br>這裡的用法和篇中一樣嗎？</div>'
+  a='<b>例句翻譯</b>　'+clean(x.contextCheck[1])+'<br><br>'+a
+ }
  const mix=y.def.split('易混词全景】**：')[1]?.split('<br>')[0]
  const diff=y.def.split('【核心辨析】**：')[1]?.split('<br>')[0]
  if(mix&&!mix.includes('无高危'))a+='<br><b>易混詞</b>　'+formatMarkdown(mix)
@@ -951,7 +1036,7 @@ drills.push(
 ['Samples from a lake called Orin were examined in a laboratory.','What was the name of the lake? ONE WORD ONLY','Orin · called 修飾 lake，名稱與樣本無關。'],
 ['Output rose from 80 tonnes to 100 tonnes.','Production increased by 20 tonnes.','TRUE · 終值減起點得到增量。'])
 const topics=['程度與評價','比較維度','時間推移','材料與塗層','成本與用量','部分與全部','人物角色','因果推論','延期與取消','資格限制','修飾對象','增量與終值']
-let attempt='',autoQuiz=false
+let attempt='',autoQuiz=false,quizSlot=1
 const historyQ=()=>Object.values(db.quiz).sort((a,b)=>a.time-b.time)
 function pending(){
  const due=new Map()
@@ -974,7 +1059,7 @@ function weakQ(){
 }
 function quiz(i=-1,auto=false){
  if(!type())return
- view='quiz';autoQuiz=auto
+ view='quiz';autoQuiz=auto;quizSlot=slot
  const due=pending().find(r=>day(r.time)<date)
  const seen=new Set(historyQ().map(r=>r.i))
  if(i<0){
@@ -985,14 +1070,14 @@ function quiz(i=-1,auto=false){
  quizIdx=i;attempt=device+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)
  const [p,q,a]=drills[i]
  const [passageZh,questionZh]=drillHints[i]
- panel('<b>新題驗證 · AI 原創 #'+(i+1)+'</b><br>'+(auto?'先重測上次的考點，再回改寫卡。':'')+'<div class="cb">'+practicePrompt({number:'第 '+(i+1)+' 題',practice:{kind:q.includes('ONE WORD')?'填空題':'判斷題',passage:p,question:q,passageZh,questionZh,rule:q.includes('ONE WORD')?'從短文選一個詞作答':'TRUE / FALSE / NOT GIVEN'}})+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb co">'+topics[i%12]+'<br>'+a+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">回改寫卡</button><button onclick="coach.quiz()">下一題</button></div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
+ panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。先讀短文作答，揭曉後點對錯，再繼續。':'')+'<div class="cb">'+practicePrompt({number:'第 '+(i+1)+' 題',practice:{kind:q.includes('ONE WORD')?'填空題':'判斷題',passage:p,question:q,passageZh,questionZh,rule:q.includes('ONE WORD')?'從短文選一個詞作答':'TRUE / FALSE / NOT GIVEN'}})+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb co">'+topics[i%12]+'<br>'+a+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
 }
 function grade(ok){
  if(!['quiz','finished'].includes(view)||!attempt||typeof ok!=='boolean')return
  const prev=db.quiz[attempt]
  if(prev?.ok===ok)return
  let time=prev?.time??Date.now()
- db.quiz[attempt]={i:quizIdx,ok,time,rev:Math.max(Date.now(),(prev?.rev||0)+1)}
+ db.quiz[attempt]={i:quizIdx,ok,time,slot:prev?.slot??(autoQuiz?quizSlot:undefined),rev:Math.max(Date.now(),(prev?.rev||0)+1)}
  write()
  $('qbad').className=ok?'bad':'bad sel';$('qgood').className=ok?'good sel':'good'
  const still=pending().some(r=>r.i%12===quizIdx%12)
