@@ -689,7 +689,44 @@
 .learnBlue,.learnGold{padding:.65em;border-radius:10px;background:rgba(14,165,233,.13)}
 .learnGold{background:rgba(245,158,11,.14)}
 #cstudy .cb.co:has(.learnPart){background:transparent;padding:0}
-</style></head>
+</style><style>
+/* Keep the entry readable when a word belongs to several passages. */
+#cardList .card-top {
+  flex-wrap:wrap;
+  gap:9px 16px;
+  min-width:0;
+}
+#cardList .lemma-title, #cardList .tags {
+  flex:0 0 auto;
+  max-width:100%;
+  min-width:0;
+  flex-wrap:wrap;
+  gap:6px 9px;
+}
+#cardList .lemma-title > span,
+#cardList .lemma-title .audio-btn,
+#cardList .tags > span {
+  flex:none;
+  max-width:100%;
+}
+#cardList .lemma-title > span,
+#cardList .lemma-title .touchTerm {
+  word-break:normal;
+  overflow-wrap:break-word;
+  hyphens:none;
+}
+#cardList .lemma-title > span:first-child {line-height:1.35}
+#cardList .source-badge, #cardList .stars {white-space:nowrap}
+#cardList .card-body {overflow-wrap:anywhere}
+@media(max-width:640px) {
+  #cardList .lemma-title {width:100%}
+  #cardList .tags {gap:6px}
+}
+@media(max-width:360px) {
+  #cardList .card {padding:14px 12px}
+}
+</style>
+</head>
 <body>
 <div class="container"><div id="startup" style="margin:8px auto;padding:10px;font:15px/1.6 system-ui;color:#24567c;background:#eef6ff;border-radius:10px"><span id="stage">正在啟動打卡…</span> <a style="color:#0369a1;text-decoration:underline" href="./study.html">直接開啟輕量打卡</a></div>
 <noscript>瀏覽器未執行 JavaScript。輕量頁可以直接翻看卡片。</noscript>
