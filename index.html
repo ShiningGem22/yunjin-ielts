@@ -636,6 +636,9 @@
 #spellResult[data-match="false"]{background:#fee2e2;color:#a01120}
 #spellAnswer{font-size:1.1em;font-weight:700;overflow-wrap:anywhere;padding:.45em 0}
 #spellAnswer small{font-weight:400}
+#coach #answerPlay{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:42px;height:42px;margin-left:.35em;padding:0;font-size:18px;line-height:1;background:var(--bg-card);border-radius:50%}
+#coach #answerPlay[data-playing]{border-color:var(--accent);background:#0ea5e926}
+#answerNote{display:block;font-size:.85em}
 .correctFirst{border-left:4px solid #00a578;padding:.45em .75em;background:#00a57818;font-size:1.15em;font-weight:700}.learnPart details{padding:.5em 0;border-bottom:1px solid #8796a544}.learnPart details summary{font-weight:bold;cursor:pointer}</style>
 <style>
 #coach,.ratings{font:14px/1.6 system-ui;color:var(--text-primary)}
@@ -1068,18 +1071,26 @@ function silence(){
  sound=null
  if(!old)return
  clearTimeout(old.timer)
+ old.button?.removeAttribute("data-playing")
  if(old.player){old.player.pause();old.player.removeAttribute('src');old.player.load()}
  else window.speechSynthesis?.cancel()
 }
-function hear(rate,device=false){
- const x=queue[0],status=$('audioNote')
+function hear(rate,device=false,answerOnly=false){
+ const x=queue[0],noteId=answerOnly?'answerNote':'audioNote',status=$(noteId)
+ if(answerOnly&&(!x?.heard||!x.lemma||!$('audioReveal')?.open))return
  if(!x?.audioKey||!status)return
  silence()
- const task=sound={},text=x.spoken||x.lemma
- const live=()=>sound===task&&x===queue[0]&&status===$('audioNote')
+ const task=sound={},text=answerOnly?x.lemma:(x.spoken||x.lemma)
+ if(answerOnly){
+  task.button=$('answerPlay')
+  task.button?.setAttribute('data-playing','')
+  $('audioNote').textContent='可再次播放聽寫題。'
+ }
+ const live=()=>sound===task&&x===queue[0]&&status===$(noteId)
  const fail=()=>{
   if(!live())return
   silence()
+  if(answerOnly){status.textContent='裝置朗讀失敗，請再按一次喇叭。';return}
   if(!device){hear(rate,true);return}
   status.textContent='播放失敗，請重試或跳過。跳過不記分。'
  }
@@ -1087,17 +1098,19 @@ function hear(rate,device=false){
  const start=()=>{
   if(!live())return
   task.started=true
-  status.textContent=device?'裝置朗讀中…':'英音播放中…'
+  if(!answerOnly)status.textContent=device?'裝置朗讀中…':'英音播放中…'
   watch(30000)
  }
  const finish=()=>{
   if(!live())return
   if(!task.started)return fail()
-  clearTimeout(task.timer);sound=null;x.heard=true
+  clearTimeout(task.timer);sound=null
+  if(answerOnly){task.button?.removeAttribute('data-playing');return}
+  x.heard=true
   status.textContent=device?'朗讀結束。沒聽到可再按播放。':'播放結束。無聲可按「裝置朗讀」。'
   $('audioReveal').hidden=false
  }
- status.textContent='準備播放…'
+ status.textContent=answerOnly?'':'準備播放…'
  watch(4500)
  try{
   if(!device){
@@ -1608,7 +1621,7 @@ function dictation(x){
  return '<strong>'+(words.length===1?'單字聽寫 · 1 個詞':'片語聽寫 · '+words.length+' 個詞')+'</strong><br>'+(words.length===1?'只寫提示語「The word is」後面的詞。':'寫出「The phrase is」後的完整片語。')+'<br><small>裝置朗讀只念答案，不含提示語。</small>'
 }
 function spellAnswer(word,phonetic){
- return '<div id="spellResult" role="status" hidden></div><div id="spellAnswer">正確答案：'+clean(word)+(phonetic?' <small>'+clean(phonetic)+'</small>':'')+'</div>'
+ return '<div id="spellResult" role="status" hidden></div><div id="spellAnswer">正確答案：'+clean(word)+(phonetic?' <small>'+clean(phonetic)+'</small>':'')+'<button type="button" id="answerPlay" aria-label="播放正確答案發音" title="播放正確答案發音" onclick="event.stopPropagation();coach.hear(1,true,true)">🔊</button></div><small id="answerNote" role="status"></small>'
 }
 function bindSpelling(x){
  const input=$('spellTry'),box=$('audioReveal'),result=$('spellResult')
