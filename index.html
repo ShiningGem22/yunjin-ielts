@@ -631,6 +631,11 @@
 .review-card .review-rule {color:var(--text-primary);font-size:14px;line-height:1.55;font-weight:600}
 .review-card .review-options {white-space:pre-line;line-height:1.6;font-size:14px;color:var(--text-primary)}
 .review-card .review-options strong {color:var(--text-muted);font-weight:600}
+#spellResult:not([hidden]){margin:.6em 0 .25em;padding:.55em .8em;border-radius:.55em;font-size:1.18em;font-weight:800;line-height:1.4}
+#spellResult[data-match="true"]{background:#dcfce7;color:#116236}
+#spellResult[data-match="false"]{background:#fee2e2;color:#a01120}
+#spellAnswer{font-size:1.1em;font-weight:700;overflow-wrap:anywhere;padding:.45em 0}
+#spellAnswer small{font-weight:400}
 .correctFirst{border-left:4px solid #00a578;padding:.45em .75em;background:#00a57818;font-size:1.15em;font-weight:700}.learnPart details{padding:.5em 0;border-bottom:1px solid #8796a544}.learnPart details summary{font-weight:bold;cursor:pointer}</style>
 <style>
 #coach,.ratings{font:14px/1.6 system-ui;color:var(--text-primary)}
@@ -1602,6 +1607,9 @@ function dictation(x){
  }
  return '<strong>'+(words.length===1?'單字聽寫 · 1 個詞':'片語聽寫 · '+words.length+' 個詞')+'</strong><br>'+(words.length===1?'只寫提示語「The word is」後面的詞。':'寫出「The phrase is」後的完整片語。')+'<br><small>裝置朗讀只念答案，不含提示語。</small>'
 }
+function spellAnswer(word,phonetic){
+ return '<div id="spellResult" role="status" hidden></div><div id="spellAnswer">正確答案：'+clean(word)+(phonetic?' <small>'+clean(phonetic)+'</small>':'')+'</div>'
+}
 function bindSpelling(x){
  const input=$('spellTry'),box=$('audioReveal'),result=$('spellResult')
  if(!input||!box||!result)return
@@ -1611,7 +1619,11 @@ function bindSpelling(x){
   input.readOnly=true
   const value=input.value.trim()
   result.hidden=!value
-  if(value)result.textContent=norm(value)===norm(x.lemma)?'✓ 拼寫相符':'你的拼寫　'+value+'　·　與卡片拼寫不同'
+  if(value){
+   const match=norm(value)===norm(x.lemma)
+   result.dataset.match=String(match)
+   result.textContent=match?'✓ 拼對了':'✗ 拼錯了'
+  }
  }
  box.addEventListener('toggle',compare)
  input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&x.heard){e.preventDefault();box.open=true;compare();input.blur()}})
@@ -1629,9 +1641,9 @@ function show(){
  q=part('單選題 · Choose ONE letter, A, B or C.',z.question)+part('選項',z.choices)
  a=part('正確答案',z.answer,'correctFirst')+part('AI 朗讀稿',x.spoken)+practiceAnswer(x,true)+part('中文翻譯',z.passageZh)
  }else if(x.noteOnly){
- a=part('正確拼寫',x.lemma,'correctFirst')+part('詞性與語境義',x.meaning)+part('填空筆記',x.fillRef+' · 合成音，非考試原音')
+ a=spellAnswer(x.lemma)+part('詞性與語境義',x.meaning)+part('填空筆記',x.fillRef+' · 合成音，非考試原音')
  }else if(x.pos&&x.audioKey){
- a=part('正確拼寫',x.lemma,'correctFirst')+part('AI 朗讀稿',x.spoken)+part('中文翻譯',x.zh)+part('詞性與語境義',x.pos)+part('辨聽重點',x.tip)
+ a=spellAnswer(x.lemma)+part('AI 朗讀稿',x.spoken)+part('中文翻譯',x.zh)+part('詞性與語境義',x.pos)+part('辨聽重點',x.tip)
  }else if(x.lemma){
  let y=x
  const source=x.listenCode||x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
@@ -1658,12 +1670,10 @@ function show(){
  a=practiceAnswer(x)
  }
  if(x.audioKey){
- if(x.lemma){q=dictation(x);if(!x.pos&&!x.noteOnly)a=part('正確拼寫',x.lemma+'  '+(x.phonetic||''),'correctFirst')+a}
+ if(x.lemma){q=dictation(x);if(!x.pos&&!x.noteOnly)a=spellAnswer(x.lemma,x.phonetic)+a}
  q+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button onclick="coach.hear(1)">▶ 播放</button><button onclick="coach.hear(.85)">慢聽</button><button onclick="coach.hear(1,true)">裝置朗讀</button><button onclick="coach.skipSound()">跳過</button><button onclick="coach.skipSound(true)">本次只讀</button></div><small id="audioNote" role="status">合成英音 · 靠重播才懂請選「模糊」</small>'
  if(x.lemma){
   q+='<input type="text" id="spellTry" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
-  const mark='<div id="spellResult" hidden style="padding:8px 0;font-weight:bold"></div>'
-  a=a.replace('</div>','</div>'+mark)
  }
  }
  panel('<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
