@@ -365,6 +365,21 @@
 #coach #cslots button{padding:7px 1px;font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
 #cslots b{display:block;font-size:16px}#cslots i{display:block;height:4px;background:#0fa782;border-radius:5px;margin-top:4px}
 #coach details,.ratings{font-size:13px}#coach summary{cursor:pointer;color:var(--text-muted)}
+#cstudy,.review-card,.card{scroll-margin-top:85px}
+.studyNav,.decisionRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 8px;clear:both}
+.decisionRow{grid-template-columns:1fr 1fr 1.52fr;gap:6px}
+#coach .studyNav button,#coach .decisionRow button,.studyNav button,.decisionRow button{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font:650 14px/1.25 system-ui;min-height:44px;border-radius:10px;padding:7px 3px;cursor:pointer}
+#coach .studyNav button:last-child,.studyNav button:last-child{background:#075f82;color:white;border-color:#075f82}
+.studyNav button:disabled{opacity:.45;cursor:default}
+#coach .decisionRow button:disabled,.decisionRow button:disabled{opacity:1;cursor:default}
+#coach .decisionRow [data-mark=right],.decisionRow [data-mark=right],.verdict[data-correct=true]{background:#dcfce7;color:#126137;border-color:#168453}
+#coach .decisionRow [data-mark=wrong],.decisionRow [data-mark=wrong],.verdict[data-correct=false]{background:#fee2e2;color:#991b1b;border-color:#cf5548}
+.verdict:not(:empty){padding:10px 12px;border-radius:9px;font-weight:700;line-height:1.5}
+.judgement[hidden],#coach .explanation[hidden],.review-card:has(.judgement[data-done]) .correctFirst,#coach .judgement[data-done] ~ .explanation .correctFirst{display:none}
+.gradeNote{display:block;color:var(--text-muted);font-size:13px}
+#cstudy .studyNav{padding-bottom:42px}
+
+
 #cstudy{border-top:1px solid var(--border);padding:10px 0;overflow-wrap:anywhere}
 #coach .cb{padding:10px;border-radius:9px;background:rgba(0,151,225,.11);margin:7px 0;white-space:pre-line}
 #coach .co{background:rgba(245,158,11,.14)}
@@ -624,7 +639,7 @@ function silence(){
  else window.speechSynthesis?.cancel()
 }
 function hear(rate,device=false,answerOnly=false){
- const x=queue[0],noteId=answerOnly?'answerNote':'audioNote',status=$(noteId)
+ const x=activeCard(),noteId=answerOnly?'answerNote':'audioNote',status=$(noteId)
  if(answerOnly&&(!x?.heard||!x.lemma||!$('audioReveal')?.open))return
  if(!x?.audioKey||!status)return
  stopPronunciation()
@@ -635,7 +650,7 @@ function hear(rate,device=false,answerOnly=false){
   task.button?.setAttribute('data-playing','')
   $('audioNote').textContent='可再次播放聽寫題。'
  }
- const live=()=>sound===task&&x===queue[0]&&status===$(noteId)
+ const live=()=>sound===task&&x===activeCard()&&status===$(noteId)
  const fail=()=>{
   if(!live())return
   silence()
@@ -690,7 +705,8 @@ function hear(rate,device=false,answerOnly=false){
  }catch{fail()}
 }
 function skipSound(all=false){
- if(!queue[0]?.audioKey)return
+ if(!activeCard()?.audioKey)return
+ if(cursor+1<trail.length)return visit(cursor+1)
  silence();queue.shift()
  if(all){muted=true;queue=queue.filter(x=>!x.audioKey)}
  show()
@@ -946,18 +962,26 @@ function buttons(x,mini=false){
  return '<div class="ratings" onclick="event.stopPropagation()">'+grades.map((g,i)=>'<button class="'+(c?.g===i?'sel':'')+'" onclick="coach.rate(this,decodeURIComponent(\''+id+'\'),'+i+','+mini+')">'+g+'</button>').join('')+'<small>'+(c?'下次 '+day(c.due):'')+'</small></div>'
 }
 function rate(b,k,g,mini){
- if(/^[sa]:/.test(k)&&(!queue[0]?.heard||keyOf(queue[0])!==k))return
+ const entry=current()
+ if(mini&&(!entry?.card||entry.rated||keyOf(entry.card)!==k))return
+ if(/^[sa]:/.test(k)&&(!activeCard()?.heard||keyOf(activeCard())!==k))return
  silence()
  let c=db.cards[k],prev=c?.wins||0,base=c&&day(c.time)===date?c.base||0:prev,level=g===2?Math.min(4,c?.g===2?c.level+(day(c.time)===day()?0:1):0):0
  let now=Date.now(),days=g===0?1:g===1?2:[7,14,30,60,90][level]
  if(c&&day(c.due)<=date){let i=/^[pa]:/.test(k)?4:2,a=counters();a[i]++;if(g===2)a[i+1]++}
- if(mini&&queue[0]?.fromCode)db.turns[type()+':'+queue[0].fromCode]=now
+ if(mini&&entry.card.fromCode)db.turns[type()+':'+entry.card.fromCode]=now
  db.cards[k]=g===2&&c&&c.g===2&&day(c.due)>date?{...c,time:now}:{time:now,due:now+days*86400000,g,level}
  const wins=g===2?Math.min(3,base+1):0
  Object.assign(db.cards[k],{firstTap:c&&day(c.time)===date?(c.firstTap||c.time):now,first:c?c.first:date,base,wins,hard:g===0||!!c?.hard})
  observeSize(type());(db.events[date]??={})[k]=1
  write();updatePlan(true)
- if(mini){queue.shift();if(mode==='today'&&autoCheck())return;show();return}
+ if(mini){
+  entry.rated=true
+  const label=entry.node.querySelector('.gradeNote')
+  if(label)label.textContent=''
+  entry.node.querySelector('.ratings').textContent='已記錄 · '+grades[g]+' · 下次 '+day(db.cards[k].due)
+  return move(1)
+ }
  if(view==='weak')weak();let el=b.parentNode;el.querySelectorAll('button').forEach((btn,i)=>btn.className=i===g?'sel':'');el.querySelector('small').textContent='下次 '+day(db.cards[k].due)
 }
 function order(pool){
@@ -981,8 +1005,100 @@ function source(code){
  
  $('cchosen').textContent=chosen;deck('recent')
 }
-function hide(){silence();muted=false;view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
-function panel(s){silence();let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
+// Keep each rendered question intact (including shuffled options, inputs and open explanations).
+const trail=[]
+let cursor=-1
+const current=()=>trail[cursor]
+function clearTrail(){trail.length=0;cursor=-1}
+function activeCard(){return current()?.card||queue[0]}
+function navigation(list=false){
+ const click=list?'coach.browse(this,':'coach.move('
+ return '<div class="studyNav" onclick="event.stopPropagation()"><button type="button" onclick="'+click+'-1)">← 上一題</button><button type="button" onclick="'+click+'1)">下一題 →</button></div>'
+}
+function browse(button,dir){
+ const row=button.closest('.card,.review-card')
+ let target=dir<0?row.previousElementSibling:row.nextElementSibling
+ if(dir>0&&target?.matches('button.quick-chip')){target.click();target=row.nextElementSibling}
+ if(target?.matches('.card,.review-card'))target.scrollIntoView({block:'start'})
+ else {button.disabled=true;button.textContent=dir<0?'已是第一題':'已是最後一題'}
+}
+function visit(n){
+ const entry=trail[n]
+ if(!entry)return
+ silence();stopPronunciation()
+ cursor=n
+ const box=$('cstudy')
+ box.hidden=false
+ box.replaceChildren(entry.node)
+ const nav=entry.node.querySelector('.studyNav')
+ nav.firstElementChild.disabled=!n
+ nav.lastElementChild.disabled=!!entry.end
+ if(entry.end)nav.lastElementChild.textContent='本輪結束'
+ if(n||trail.length>1)box.scrollIntoView({block:'start'})
+}
+function page(s,meta){
+ const node=document.createElement('div')
+ node.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s+navigation()
+ trail.splice(cursor+1)
+ trail.push({...meta,node})
+ visit(trail.length-1)
+}
+function move(dir){
+ const r=current()
+ if(!r)return
+ if(dir<0)return visit(cursor-1)
+ if(r.defaultGrade!=null&&!r.rated)return rate(null,keyOf(r.card),r.defaultGrade,true)
+ if(cursor+1<trail.length)return visit(cursor+1)
+ if(r.end)return
+ if(r.quiz){
+  if(!r.auto)return quiz()
+  mode='today';view='deck'
+  return queue.length?show():deck('today',true)
+ }
+ if(r.card!==queue[0])return
+ queue.shift()
+ if(mode==='today'&&autoCheck())return
+ show()
+}
+function choiceBar(z){
+ if(!['TRUE / FALSE / NOT GIVEN','YES / NO / NOT GIVEN'].includes(z.rule))return ''
+ const options=z.rule.split(' / ')
+ if(!options.includes(z.answer))return ''
+ return '<div class="judgement" data-answer="'+z.answer+'"><div class="decisionRow">'+options.map(o=>'<button type="button" onclick="event.stopPropagation();coach.choose(this)">'+o+'</button>').join('')+'</div><div role="status" class="verdict"></div></div>'
+}
+function choose(button){
+ const group=button.closest('.judgement')
+ if(group.dataset.done)return
+ group.dataset.done='1'
+ const answer=group.dataset.answer,correct=button.textContent===answer
+ for(const b of group.querySelectorAll('button')){
+  b.disabled=true
+  b.setAttribute('aria-pressed',String(b===button))
+  if(b.textContent===answer)b.dataset.mark='right'
+  else if(b===button)b.dataset.mark='wrong'
+ }
+ const status=group.querySelector('.verdict')
+ status.dataset.correct=String(correct)
+ status.textContent=(correct?'✓ 答對了':'✗ 答錯了 · 你選了 '+button.textContent)+' · 正確答案 '+answer
+ const row=button.closest('.review-card')
+ if(row){
+  if(row.querySelector('.hidden-answer,.para-hidden-answer'))row.click()
+ }else{
+  const r=current()
+  if(!r||!r.node.contains(button))return
+  r.node.querySelector('.explanation').hidden=false
+  if(r.quiz)grade(correct)
+  else{
+   r.defaultGrade=correct?2:0
+   r.node.querySelector('.gradeNote').textContent='按「下一題」記為「'+grades[r.defaultGrade]+'」，也可自評後直接換題。'
+  }
+ }
+ if(status.getBoundingClientRect().bottom>innerHeight-110)group.scrollIntoView({block:'center'})
+}
+
+
+function hide(){clearTrail();silence();muted=false;view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
+function panel(s){clearTrail();silence();let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
 function shuffle(list){
  let out=list.slice()
  for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
@@ -1100,6 +1216,7 @@ function mixReview(t,pool,due,fresh,plan,n){
 }
 
 function deck(which='today',skip=false){
+ if(!skip){clearTrail();queue=[];mode=which}
  if(which==='today'&&!skip&&autoCheck(true))return
  mode=which;view='deck'
  const t=type(), pool=which==='today'?poolFor(t):(t?paraphraseData:vocabData)
@@ -1146,16 +1263,17 @@ function part(title,body,cls=''){
  return body?'<div class="learnPart '+cls+'"><strong>'+title+'</strong>'+clean(body)+'</div>':''
 }
 function practicePrompt(x,review=false){
- const z=x.practice||x,ai=!!x.practice,judge=/^(TRUE|YES) \//.test(z.rule)
+ const z=x.practice||x,ai=!!x.practice,judge=!!choiceBar(z)
+ const choices=review&&judge?choiceBar(z):''
  const info=review?'':[x.passage_code,ai?'AI 原創':x.number,z.kind.replace('AI 原創','')].filter(Boolean).join(' · ')
  if(ai){
   const limit=judge?'':'<div class="learnPart"><b>'+clean(z.rule.split(' · ')[0])+'</b></div>'
-  return (info?'<b>'+clean(info)+'</b>':'')+limit+part('題幹',z.question)+part('選項',judge?z.rule:z.choices)+part('AI 原創短文',z.passage)
+  return (info?'<b>'+clean(info)+'</b>':'')+limit+part('題幹',z.question)+(judge?'':part('選項',z.choices))+part('AI 原創短文',z.passage)+choices
  }
  const rule=judge?practiceRule(z.rule).split('\n')[0]:z.rule
  const opts=judge?practiceRule(z.rule).split('\n')[1]:z.choices
  const reading=z.sections?'<div class="learnPart"><strong>對應原文 · 比較各段後選一項</strong><button type="button" onclick="event.stopPropagation();const a=[...this.parentElement.querySelectorAll(\'details\')],open=a.some(d=>!d.open);a.forEach(d=>d.open=open);this.textContent=open?\'收合全部段落\':\'展開全部段落\'">展開全部段落</button>'+Object.entries(z.sections).map(([k,t])=>'<details onclick="event.stopPropagation()"><summary>段落 '+k+'</summary>'+clean(t)+'</details>').join('')+'</div>':part(ai?'AI 原創短文':'對應原文',z.fullText||z.passage)
- return (info?'<b>'+clean(info)+'</b>':'')+part('作答要求',rule)+part('題幹',z.question)+part('選項',opts)+reading+practiceHint(z.sections||z.fullText?{questionZh:z.questionZh}:z)
+ return (info?'<b>'+clean(info)+'</b>':'')+part('作答要求',rule)+part('題幹',z.question)+(judge?'':part('選項',opts))+reading+practiceHint(z.sections||z.fullText?{questionZh:z.questionZh}:z)+choices
 }
 function practiceAnswer(x,quick=false){
  const z=x.practice||x
@@ -1196,7 +1314,7 @@ function show(){
  let x=queue[0]
  if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
  if(!x&&mode==='today'&&autoCheck())return
- if(!x){view='';return panel('本輪結束。有餘時按「回今日推薦」，時間到就停。')}
+ if(!x){view='';return page('本輪結束。有餘時按「回今日推薦」，時間到就停。',{end:true})}
  let q,a
  if(x.audioKey&&!x.lemma){
  const base=x.practice,options=shuffle(base.choices.split('\n')).map((v,i)=>'ABC'[i]+v.slice(1))
@@ -1239,7 +1357,10 @@ function show(){
   q+='<input type="text" id="spellTry" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
  }
  }
- panel('<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div><details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary><div class="cb co">'+a+'</div>'+buttons(x,true)+'</details>')
+ const choices=x.audioKey||x.lemma?'':choiceBar(x.practice||x)
+ const header='<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div>'
+ const review='<div class="cb co">'+a+'</div><small class="gradeNote"></small>'+buttons(x,true)
+ page(header+(choices?choices+'<div class="explanation" hidden>'+review+'</div>':'<details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary>'+review+'</details>'),{card:x})
  if(x.lemma&&x.audioKey)bindSpelling(x)
 }
 const drillHints=[["方法簡單，但涵蓋所有相關因素。", "方法過於簡化，未能涵蓋所有因素。"], ["活動吸引到比去年更多的支持者。", "活動目標更容易達成了。"], ["曾認為該物種在四千年前消失，新證據將時間推遲了一千五百年。", "牠約在兩千五百年前消失。"], ["工人給銅線包上橡膠。", "線本身是什麼材料做的？"], ["新大樓能耗較低。", "營運成本下降了。"], ["部分參與者表示有改善。", "所有參與者都表示有改善。"], ["公司聘請兩位工程師改良產品。", "這兩位工程師創辦了公司。"], ["研究發現睡眠與考試分數相關。", "睡得更久使分數提高。"], ["博物館把展覽延期到六月，屆時如期開幕。", "展覽被取消了。"], ["只有會員可以使用檔案庫。", "非會員也能使用檔案庫。"], ["位於稱作島葉的區域內的細胞率先反應。", "這些細胞位於哪個區域？"], ["公司把生產成本降低了 15%，降至八萬五千英鎊。", "新的成本是一萬五千英鎊。"], ["模型漏掉兩個關鍵因素，導致預測不可靠。", "模型過於簡單，無法作出可靠預測。"], ["新計畫較省錢，但完成時間更長。", "新計畫會更快完成。"], ["最早的聚落原定年為距今九百年，新證據顯示它早兩百年建成。", "聚落建於七百年前。"], ["工人把灰泥塗在磚牆上。", "塗層用的是哪種材料？"], ["工廠減少用水，總營運成本卻上升了。", "工廠營運更省錢了。"], ["除一人外所有人都完成了問卷。", "所有參與者都完成了問卷。"], ["建築師設計劇院，當地銀行出資。", "銀行為劇院出資。"], ["新橋開通後，騎自行車的人數增加了。", "新橋是人數增加的主因。"], ["比賽取消，不再舉行。", "比賽只是延期。"], ["只有員工可進實驗室，Maya 是員工。", "Maya 昨天進過實驗室。"], ["實驗室檢驗了取自 Orin 湖的樣本。", "湖名是什麼？"], ["產量由八十噸升至一百噸。", "產量增加二十噸。"]]
@@ -1392,7 +1513,7 @@ drills.push(
 ['Samples from a lake called Orin were examined in a laboratory.','What was the name of the lake? ONE WORD ONLY','Orin · called 修飾 lake，名稱與樣本無關。'],
 ['Output rose from 80 tonnes to 100 tonnes.','Production increased by 20 tonnes.','TRUE · 終值減起點得到增量。'])
 const topics=['程度與評價','比較維度','時間推移','材料與塗層','成本與用量','部分與全部','人物角色','因果推論','延期與取消','資格限制','修飾對象','增量與終值']
-let attempt='',autoQuiz=false,quizSlot=1
+
 const historyQ=()=>Object.values(db.quiz).sort((a,b)=>a.time-b.time)
 function pending(){
  const due=new Map()
@@ -1415,7 +1536,7 @@ function weakQ(){
 }
 function quiz(i=-1,auto=false){
  if(!type())return
- view='quiz';autoQuiz=auto;quizSlot=slot
+ view='quiz';const quizSlot=slot
  const due=pending().find(r=>day(r.time)<date)
  const seen=new Set(historyQ().map(r=>r.i))
  if(i<0){
@@ -1423,23 +1544,29 @@ function quiz(i=-1,auto=false){
   i=due&&quizIdx!==(due.i+12)%24?(due.i+12)%24:available[0]??(quizIdx+1)%24
  }
  if(!Number.isInteger(i)||!drills[i])return
- quizIdx=i;attempt=device+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)
+ quizIdx=i;const attempt=device+'-'+Date.now()+'-'+Math.random().toString(36).slice(2)
  const [p,q,a]=drills[i]
  const [passageZh,questionZh]=drillHints[i]
  const [gloss,pairs,analysis]=drillMeta[i],short=q.includes('ONE WORD')
  const testItem={practice:{kind:short?'簡答題':'判斷題',passage:p,question:q.replace(/ ONE WORD ONLY$/,''),passageZh,questionZh,rule:short?'ONE WORD ONLY':'TRUE / FALSE / NOT GIVEN',answer:a.split(' · ')[0],gloss,pairs,analysis}}
- panel('<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b><br>'+(auto?'計入這 10 分鐘。':'')+'<div class="cb">'+practicePrompt(testItem)+'</div><details><summary>作答後揭曉 · 記錄對錯</summary><div class="cb">'+practiceAnswer(testItem)+'</div><div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><div id="qfeedback" role="status">按一次記錄，點另一項可更正。</div></details><div class="cactions"><button onclick="coach.deck(\'today\',true)">繼續改寫卡</button>'+(auto?'':'<button onclick="coach.quiz()">下一題</button>')+'</div><details><summary>找回剛才的題目，補記對錯</summary><select id="qsel" onchange="coach.quiz(Number(this.value))"><option value="-1">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>')
+ const title='<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b>'+(auto?' · 計入這 10 分鐘':'')
+ const content='<div class="cb">'+practicePrompt(testItem)+'</div>'
+ const feedback='<div class="cb">'+practiceAnswer(testItem)+'</div>'
+ const manual='<details><summary>作答後揭曉</summary>'+feedback+'<div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><small id="qfeedback" role="status"></small></details>'
+ const picker='<details><summary>按題號找題</summary><select id="qsel" onchange="if(this.value)coach.quiz(Number(this.value))"><option value="">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>'
+ page(title+content+(short?manual:choiceBar(testItem.practice)+'<div class="explanation" hidden>'+feedback+'</div>')+picker,{quiz:true,auto,attempt,i,quizSlot})
 }
 function grade(ok){
- if(!['quiz','finished'].includes(view)||!attempt||typeof ok!=='boolean')return
- const prev=db.quiz[attempt]
+ const r=current()
+ if(!r?.quiz||typeof ok!=='boolean')return
+ const prev=db.quiz[r.attempt]
  if(prev?.ok===ok)return
- let time=prev?.time??Date.now()
- db.quiz[attempt]={i:quizIdx,ok,time,slot:prev?.slot??(autoQuiz?quizSlot:undefined),rev:Math.max(Date.now(),(prev?.rev||0)+1)}
+ db.quiz[r.attempt]={i:r.i,ok,time:prev?.time??Date.now(),slot:r.auto?r.quizSlot:undefined,rev:Math.max(Date.now(),(prev?.rev||0)+1)}
  write()
- $('qbad').className=ok?'bad':'bad sel';$('qgood').className=ok?'good sel':'good'
- const still=pending().some(r=>r.i%12===quizIdx%12)
- $('qfeedback').textContent=(prev?'已更正':'已記錄')+' · '+topics[quizIdx%12]+'。'+(!ok?'明天優先用另一題重測。':still?'已答對，仍保留隔日換題驗證。':'答對了，回改寫卡繼續。')
+ if($('qbad')){
+  $('qbad').className=ok?'bad':'bad sel';$('qgood').className=ok?'good sel':'good'
+  $('qfeedback').textContent='已記錄 · '+(ok?'答對了':'答錯了')
+ }
 }
 function row(d,t){
  let a=totals(d),n=a[t]+a[t+2]
@@ -1471,7 +1598,7 @@ function boot(){
  window.addEventListener('storage',e=>{if(e.key===key){read();updatePlan(true);if(view==="stats")stats();if(view==='weak')weak();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
  planBoot();setInterval(tick,1000);paint()
 }
-return {practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,hear,skipSound,stopListening:silence,wordAudio,speak:()=>playWord(queue[0].lemma)}
+return {move,choose,browse,navigation,practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,hear,skipSound,stopListening:silence,wordAudio,speak:()=>playWord(activeCard().lemma)}
 })();
 
 
@@ -5805,6 +5932,7 @@ function reviewCard(item) {
     <div id="ans-${item.id}" class="card-answer-zone ${isOpen ? 'revealed' : 'hidden-answer'}">
       ${answer}${coach.buttons(item)}
     </div>${hint}
+    ${coach.navigation(true)}
   </div>`;
 }
 
