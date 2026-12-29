@@ -386,6 +386,22 @@
 #coach .word{font-size:22px;color:var(--accent)}
 #cnotify{user-select:text;overflow-wrap:anywhere}
 #coach #cfloat{position:fixed;bottom:calc(15px + env(safe-area-inset-bottom));right:12px;z-index:90;background:#10506c;color:white;box-shadow:0 3px 14px #1233}
+#coach #cfloat{top:calc(6px + env(safe-area-inset-top));bottom:auto;right:10px;font-size:12px;padding:5px 9px}
+.decisionRow.letters{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.decisionRow.letters:has(button:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.decisionRow.lines{grid-template-columns:minmax(0,1fr)}
+#coach .decisionRow.lines button,.decisionRow.lines button{text-align:left;padding:10px 12px;font-weight:500;line-height:1.5;white-space:normal}
+#coach .decisionRow button[aria-pressed=true]:not(:disabled),.decisionRow button[aria-pressed=true]:not(:disabled){background:#075f82;color:white}
+#coach .decisionRow button:disabled:not([data-mark]),.decisionRow button:disabled:not([data-mark]){opacity:.68}
+.writeAnswer{display:flex;gap:8px;margin:14px 0}
+.writeAnswer input{min-width:0;flex:1;border:1px solid var(--border);font-size:16px;border-radius:10px;padding:10px}
+#coach .writeAnswer button,.writeAnswer button{background:#075f82;color:white;border-radius:10px;border:0;padding:10px 15px;min-height:44px}
+.retryItem[hidden]{display:none!important}
+#coach .retryItem,.retryItem{margin-top:8px;border:1px solid var(--border);color:var(--accent);font-size:14px;background:var(--bg-card);border-radius:10px;padding:8px 12px}
+.review-card.tryingAgain :is(.para-card-answer-zone,.card-answer-zone,.para-reveal-hint,.reveal-hint){display:none}
+.judgement{white-space:normal;clear:both}
+
+
 #coach [hidden]{display:none!important}#cplan{font-size:13px;color:var(--text-muted)}#cpick{padding:6px;max-width:100%;font:inherit}#coach button:disabled{opacity:.6}
 #coach code{color:var(--accent)}
 </style>
@@ -672,7 +688,10 @@ function hear(rate,device=false,answerOnly=false){
   if(answerOnly){task.button?.removeAttribute('data-playing');return}
   x.heard=true
   status.textContent=device?'朗讀結束。沒聽到可再按播放。':'播放結束。無聲可按「裝置朗讀」。'
-  $('audioReveal').hidden=false
+  const reveal=$('audioReveal')
+  if(reveal)reveal.hidden=false
+  const opts=current()?.node.querySelector('[data-listen]')
+  if(opts&&!opts.dataset.done)opts.querySelectorAll('button[data-key]').forEach(b=>b.disabled=false)
  }
  status.textContent=answerOnly?'':'準備播放…'
  watch(4500)
@@ -1060,42 +1079,91 @@ function move(dir){
  if(mode==='today'&&autoCheck())return
  show()
 }
-function choiceBar(z){
- if(!['TRUE / FALSE / NOT GIVEN','YES / NO / NOT GIVEN'].includes(z.rule))return ''
- const options=z.rule.split(' / ')
- if(!options.includes(z.answer))return ''
- return '<div class="judgement" data-answer="'+z.answer+'"><div class="decisionRow">'+options.map(o=>'<button type="button" onclick="event.stopPropagation();coach.choose(this)">'+o+'</button>').join('')+'</div><div role="status" class="verdict"></div></div>'
+function choiceBar(z,audio=false){
+ const rule=z.rule||'',answer=(z.answer||'').trim()
+ const judge=/^(TRUE|YES) \//.test(rule)
+ const letters=/^[A-Z](?: \/ [A-Z])+$/.test(z.choices||'')
+ const input=/^(ONE WORD|NO MORE THAN TWO WORDS)/.test(rule)
+ const label=s=>s.match(/^([A-Z]|[ivx]+)(?:\.|\s+|$)/)?.[1]
+ const opts=judge?rule.split(' / '):letters?z.choices.split(' / '):(z.choices||'').split('\n').filter(Boolean)
+ const keys=opts.map(s=>judge?s:label(s))
+ const right=input||judge?[answer]:answer.split(' + ').map(label)
+ if(!answer||(!input&&(!opts.length||keys.some(k=>!k)||right.some(k=>!keys.includes(k)))))return ''
+ const multi=right.length>1
+ const controls=input?
+ '<form class="writeAnswer" onsubmit="event.preventDefault();coach.choose(this)"><input type="text" aria-label="填寫答案" placeholder="輸入英文答案" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" required maxlength="120"><button type="submit">提交</button></form>':
+ '<div class="decisionRow '+(letters?'letters':judge?'':'lines')+'">'+opts.map((o,i)=>'<button type="button" data-key="'+keys[i]+'" aria-pressed="false" onclick="coach.choose(this)" '+(audio?'disabled':'')+'>'+clean(o)+'</button>').join('')+'</div>'
+ return '<div class="judgement" onclick="event.stopPropagation()" data-answer="'+clean(right.join(' + '))+'" '+(audio?'data-listen="1"':'')+'>'+(multi?'<small class="pickCount">選兩項 · 選滿自動判分，再點一次可取消首選</small>':'')+controls+'<div role="status" class="verdict"></div><button type="button" class="retryItem" hidden onclick="coach.retry(this)">再做一次</button></div>'
+}
+function retry(b){
+ const group=b.closest('.judgement'), row=group.closest('.review-card')
+ group.dataset.retry='1'
+ delete group.dataset.done
+ b.hidden=true
+ for(const btn of group.querySelectorAll('button[data-key]')){
+  btn.disabled=false;btn.setAttribute('aria-pressed','false');delete btn.dataset.mark
+ }
+ const form=group.querySelector('form')
+ if(form){form.reset();form.querySelector('input').readOnly=false;form.querySelector('button').disabled=false}
+ const msg=group.querySelector('.verdict')
+ msg.textContent='';delete msg.dataset.correct
+ const note=group.querySelector('.pickCount')
+ if(note)note.textContent='選兩項 · 選滿自動判分'
+ if(row)row.classList.add('tryingAgain')
+ else current().node.querySelector('.explanation').hidden=true
+ group.scrollIntoView({block:'center'})
 }
 function choose(button){
  const group=button.closest('.judgement')
- if(group.dataset.done)return
- group.dataset.done='1'
- const answer=group.dataset.answer,correct=button.textContent===answer
- for(const b of group.querySelectorAll('button')){
-  b.disabled=true
-  b.setAttribute('aria-pressed',String(b===button))
-  if(b.textContent===answer)b.dataset.mark='right'
-  else if(b===button)b.dataset.mark='wrong'
- }
- const status=group.querySelector('.verdict')
- status.dataset.correct=String(correct)
- status.textContent=(correct?'✓ 答對了':'✗ 答錯了 · 你選了 '+button.textContent)+' · 正確答案 '+answer
+ if(!group||group.dataset.done||button.disabled)return
  const row=button.closest('.review-card')
- if(row){
-  if(row.querySelector('.hidden-answer,.para-hidden-answer'))row.click()
+ const r=current()
+ if(!row&&(!r||!r.node.contains(group)))return
+ if(group.dataset.listen&&!r?.card?.heard)return
+ const answer=group.dataset.answer, right=answer.split(' + ')
+ const buttons=[...group.querySelectorAll('button[data-key]')]
+ let picked,correct
+ if(button.tagName==='FORM'){
+  const input=button.querySelector('input')
+  picked=input.value.trim()
+  if(!picked)return input.focus()
+  const norm=t=>t.trim().replace(/\s+/g,' ').replace(/’/g,"'").toLowerCase()
+  correct=answer.split(/\s*\/\s*/).some(v=>norm(v)===norm(picked))
+  input.readOnly=true;input.blur();button.querySelector('button').disabled=true
  }else{
-  const r=current()
-  if(!r||!r.node.contains(button))return
-  r.node.querySelector('.explanation').hidden=false
-  if(r.quiz)grade(correct)
-  else{
-   r.defaultGrade=correct?2:0
-   r.node.querySelector('.gradeNote').textContent='按「下一題」記為「'+grades[r.defaultGrade]+'」，也可自評後直接換題。'
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'))
+  const selected=buttons.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.key)
+  const note=group.querySelector('.pickCount')
+  if(note)note.textContent='已選 '+selected.length+' / '+right.length
+  if(selected.length<right.length)return
+  picked=selected.join(' + ')
+  correct=right.every(k=>selected.includes(k))
+  for(const b of buttons){
+   b.disabled=true
+   if(right.includes(b.dataset.key))b.dataset.mark='right'
+   else if(selected.includes(b.dataset.key))b.dataset.mark='wrong'
   }
  }
- if(status.getBoundingClientRect().bottom>innerHeight-110)group.scrollIntoView({block:'center'})
+ group.dataset.done='1'
+ const status=group.querySelector('.verdict')
+ status.dataset.correct=String(correct)
+ status.textContent=(group.dataset.retry?'重做 · ':'')+(correct?'✓ 答對了':'✗ 答錯了 · 你的答案 '+picked)+' · 正確答案 '+answer
+ group.querySelector('.retryItem').hidden=false
+ if(row){
+  row.classList.remove('tryingAgain')
+  if(row.querySelector('.hidden-answer,.para-hidden-answer'))row.click()
+ }else{
+  r.node.querySelector('.explanation').hidden=false
+  if(!group.dataset.retry){
+   if(r.quiz)grade(correct)
+   else r.defaultGrade=correct?2:0
+  }
+  const note=r.node.querySelector('.gradeNote')
+  if(note&&!r.rated)note.textContent='按「下一題」依首答記為「'+grades[r.defaultGrade]+'」，也可自評後直接換題。'
+ }
+ const rect=status.getBoundingClientRect()
+ if(rect.bottom>innerHeight-90||rect.top<65)status.scrollIntoView({block:'center'})
 }
-
 
 function hide(){clearTrail();silence();muted=false;view='';queue=[];$('cstudy').hidden=true;$('cstudy').innerHTML=''}
 function panel(s){clearTrail();silence();let box=$('cstudy');box.hidden=false;box.innerHTML='<button style="float:right" onclick="coach.hide()">收起</button>'+s}
@@ -1263,17 +1331,17 @@ function part(title,body,cls=''){
  return body?'<div class="learnPart '+cls+'"><strong>'+title+'</strong>'+clean(body)+'</div>':''
 }
 function practicePrompt(x,review=false){
- const z=x.practice||x,ai=!!x.practice,judge=!!choiceBar(z)
- const choices=review&&judge?choiceBar(z):''
+ const z=x.practice||x,ai=!!x.practice,judge=/^(TRUE|YES) \//.test(z.rule),interactive=choiceBar(z)
+ const choices=review?interactive:''
  const info=review?'':[x.passage_code,ai?'AI 原創':x.number,z.kind.replace('AI 原創','')].filter(Boolean).join(' · ')
  if(ai){
   const limit=judge?'':'<div class="learnPart"><b>'+clean(z.rule.split(' · ')[0])+'</b></div>'
-  return (info?'<b>'+clean(info)+'</b>':'')+limit+part('題幹',z.question)+(judge?'':part('選項',z.choices))+part('AI 原創短文',z.passage)+choices
+  return (info?'<b>'+clean(info)+'</b>':'')+limit+part('題幹',z.question)+(interactive?'':part('選項',z.choices))+part('AI 原創短文',z.passage)+choices
  }
  const rule=judge?practiceRule(z.rule).split('\n')[0]:z.rule
- const opts=judge?practiceRule(z.rule).split('\n')[1]:z.choices
+ const opts=z.choices
  const reading=z.sections?'<div class="learnPart"><strong>對應原文 · 比較各段後選一項</strong><button type="button" onclick="event.stopPropagation();const a=[...this.parentElement.querySelectorAll(\'details\')],open=a.some(d=>!d.open);a.forEach(d=>d.open=open);this.textContent=open?\'收合全部段落\':\'展開全部段落\'">展開全部段落</button>'+Object.entries(z.sections).map(([k,t])=>'<details onclick="event.stopPropagation()"><summary>段落 '+k+'</summary>'+clean(t)+'</details>').join('')+'</div>':part(ai?'AI 原創短文':'對應原文',z.fullText||z.passage)
- return (info?'<b>'+clean(info)+'</b>':'')+part('作答要求',rule)+part('題幹',z.question)+(judge?'':part('選項',opts))+reading+practiceHint(z.sections||z.fullText?{questionZh:z.questionZh}:z)+choices
+ return (info?'<b>'+clean(info)+'</b>':'')+part('作答要求',rule)+part('題幹',z.question)+(interactive?'':part('選項',opts))+reading+practiceHint(z.sections||z.fullText?{questionZh:z.questionZh}:z)+choices
 }
 function practiceAnswer(x,quick=false){
  const z=x.practice||x
@@ -1315,11 +1383,12 @@ function show(){
  if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
  if(!x&&mode==='today'&&autoCheck())return
  if(!x){view='';return page('本輪結束。有餘時按「回今日推薦」，時間到就停。',{end:true})}
- let q,a
+ let q,a,listeningChoices=''
  if(x.audioKey&&!x.lemma){
  const base=x.practice,options=shuffle(base.choices.split('\n')).map((v,i)=>'ABC'[i]+v.slice(1))
  const z={...base,choices:options.join('\n'),answer:options.find(o=>o.slice(1)===base.answer.slice(1))}
- q=part('單選題 · Choose ONE letter, A, B or C.',z.question)+part('選項',z.choices)
+ listeningChoices=choiceBar(z,true)
+ q=part('單選題 · Choose ONE letter, A, B or C.',z.question)
  a=part('正確答案',z.answer,'correctFirst')+part('AI 朗讀稿',x.spoken)+practiceAnswer(x,true)+part('中文翻譯',z.passageZh)
  }else if(x.noteOnly){
  a=spellAnswer(x.lemma)+part('詞性與語境義',x.meaning)+part('填空筆記',x.fillRef+' · 合成音，非考試原音')
@@ -1357,7 +1426,7 @@ function show(){
   q+='<input type="text" id="spellTry" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
  }
  }
- const choices=x.audioKey||x.lemma?'':choiceBar(x.practice||x)
+ const choices=x.lemma?'':listeningChoices||choiceBar(x.practice||x)
  const header='<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div>'
  const review='<div class="cb co">'+a+'</div><small class="gradeNote"></small>'+buttons(x,true)
  page(header+(choices?choices+'<div class="explanation" hidden>'+review+'</div>':'<details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary>'+review+'</details>'),{card:x})
@@ -1552,9 +1621,8 @@ function quiz(i=-1,auto=false){
  const title='<b>'+(historyQ().some(r=>r.i===i)?'換題複習':'新題驗證')+' · AI 原創 #'+(i+1)+'</b>'+(auto?' · 計入這 10 分鐘':'')
  const content='<div class="cb">'+practicePrompt(testItem)+'</div>'
  const feedback='<div class="cb">'+practiceAnswer(testItem)+'</div>'
- const manual='<details><summary>作答後揭曉</summary>'+feedback+'<div class="cactions"><button id="qbad" class="bad" onclick="coach.grade(false)">做錯了</button><button id="qgood" class="good" onclick="coach.grade(true)">做對了</button></div><small id="qfeedback" role="status"></small></details>'
  const picker='<details><summary>按題號找題</summary><select id="qsel" onchange="if(this.value)coach.quiz(Number(this.value))"><option value="">選原句開頭</option>'+drills.map((r,j)=>'<option value="'+j+'">#'+(j+1)+' '+clean(r[0].slice(0,55))+'…</option>').join('')+'</select></details>'
- page(title+content+(short?manual:choiceBar(testItem.practice)+'<div class="explanation" hidden>'+feedback+'</div>')+picker,{quiz:true,auto,attempt,i,quizSlot})
+ page(title+content+choiceBar(testItem.practice)+'<div class="explanation" hidden>'+feedback+'</div>'+picker,{quiz:true,auto,attempt,i,quizSlot})
 }
 function grade(ok){
  const r=current()
@@ -1563,10 +1631,7 @@ function grade(ok){
  if(prev?.ok===ok)return
  db.quiz[r.attempt]={i:r.i,ok,time:prev?.time??Date.now(),slot:r.auto?r.quizSlot:undefined,rev:Math.max(Date.now(),(prev?.rev||0)+1)}
  write()
- if($('qbad')){
-  $('qbad').className=ok?'bad':'bad sel';$('qgood').className=ok?'good sel':'good'
-  $('qfeedback').textContent='已記錄 · '+(ok?'答對了':'答錯了')
- }
+
 }
 function row(d,t){
  let a=totals(d),n=a[t]+a[t+2]
@@ -1598,7 +1663,7 @@ function boot(){
  window.addEventListener('storage',e=>{if(e.key===key){read();updatePlan(true);if(view==="stats")stats();if(view==='weak')weak();if(run)stop('另一頁已更新，請只用一頁計時');paint()}})
  planBoot();setInterval(tick,1000);paint()
 }
-return {move,choose,browse,navigation,practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,hear,skipSound,stopListening:silence,wordAudio,speak:()=>playWord(activeCard().lemma)}
+return {move,choose,retry,browse,navigation,practicePrompt,practiceAnswer,more,weak,grade,source,boot,pick,start,save,load,copy,rate,buttons,deck,hide,change,stats,quiz,order,hear,skipSound,stopListening:silence,wordAudio,speak:()=>playWord(activeCard().lemma)}
 })();
 
 
