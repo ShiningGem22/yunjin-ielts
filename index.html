@@ -731,6 +731,7 @@
 #life summary{cursor:pointer}
 @media(max-width:640px){#unified-top-nav{gap:5px;padding:5px}#unified-top-nav button{font-size:12px;padding:8px 6px;flex:1 1 40%;justify-content:center}#life{padding:13px}}
 </style><style>
+#cstudy .exampleZh:not([hidden]){display:block;margin:.3em 0 .45em;padding:.45em .65em;border-inline-start:3px solid var(--accent);background:#ffffff45;border-radius:4px;line-height:1.55;font-size:.96em}
 .learnPart{margin-top:.65em;white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
 .learnPart strong,.learnPart summary{display:block;font-size:.9em;font-weight:700;margin-bottom:.2em}
 .learnPart summary{cursor:pointer;display:list-item;text-decoration:underline}
@@ -1950,8 +1951,7 @@ function show(){
  a=formatMarkdown(header)+(context?'<br><br>'+formatMarkdown(context,true):'')
 
  if(x.contextCheck){
-  q+='<div class="learnPart"><strong>換句練習 · 職場例句</strong>'+clean(x.contextCheck[0])+'<br>這裡的用法和篇中一樣嗎？</div>'
-  a='<b>例句翻譯</b>　'+clean(x.contextCheck[1])+'<br><br>'+a
+  q+='<div class="learnPart"><strong>換句練習 · 職場例句</strong>'+clean(x.contextCheck[0])+'<div class="exampleZh" hidden><b>例句翻譯</b>　'+clean(x.contextCheck[1])+'</div><div>這裡的用法和篇中一樣嗎？</div></div>'
  }
  const mix=y.def.split('易混词全景】**：')[1]?.split('<br>')[0]
  const diff=y.def.split('【核心辨析】**：')[1]?.split('<br>')[0]
@@ -1973,6 +1973,10 @@ function show(){
  const review='<div class="cb co">'+a+'</div><small class="gradeNote"></small>'+buttons(x,true)
  page(header+(choices?choices+'<div class="explanation" hidden>'+review+'</div>':'<details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary>'+review+'</details>'),{card:x})
  if(x.lemma&&x.audioKey)bindSpelling(x)
+ if(x.contextCheck&&!x.audioKey){
+  const node=current().node,translation=node.querySelector('.exampleZh'),answer=node.querySelector(':scope > details')
+  if(translation&&answer)answer.addEventListener('toggle',()=>{translation.hidden=!answer.open})
+ }
 }
 const drillHints=[["方法簡單，但涵蓋所有相關因素。", "方法過於簡化，未能涵蓋所有因素。"], ["活動吸引到比去年更多的支持者。", "活動目標更容易達成了。"], ["曾認為該物種在四千年前消失，新證據將時間推遲了一千五百年。", "牠約在兩千五百年前消失。"], ["工人給銅線包上橡膠。", "線本身是什麼材料做的？"], ["新大樓能耗較低。", "營運成本下降了。"], ["部分參與者表示有改善。", "所有參與者都表示有改善。"], ["公司聘請兩位工程師改良產品。", "這兩位工程師創辦了公司。"], ["研究發現睡眠與考試分數相關。", "睡得更久使分數提高。"], ["博物館把展覽延期到六月，屆時如期開幕。", "展覽被取消了。"], ["只有會員可以使用檔案庫。", "非會員也能使用檔案庫。"], ["位於稱作島葉的區域內的細胞率先反應。", "這些細胞位於哪個區域？"], ["公司把生產成本降低了 15%，降至八萬五千英鎊。", "新的成本是一萬五千英鎊。"], ["模型漏掉兩個關鍵因素，導致預測不可靠。", "模型過於簡單，無法作出可靠預測。"], ["新計畫較省錢，但完成時間更長。", "新計畫會更快完成。"], ["最早的聚落原定年為距今九百年，新證據顯示它早兩百年建成。", "聚落建於七百年前。"], ["工人把灰泥塗在磚牆上。", "塗層用的是哪種材料？"], ["工廠減少用水，總營運成本卻上升了。", "工廠營運更省錢了。"], ["除一人外所有人都完成了問卷。", "所有參與者都完成了問卷。"], ["建築師設計劇院，當地銀行出資。", "銀行為劇院出資。"], ["新橋開通後，騎自行車的人數增加了。", "新橋是人數增加的主因。"], ["比賽取消，不再舉行。", "比賽只是延期。"], ["只有員工可進實驗室，Maya 是員工。", "Maya 昨天進過實驗室。"], ["實驗室檢驗了取自 Orin 湖的樣本。", "湖名是什麼？"], ["產量由八十噸升至一百噸。", "產量增加二十噸。"]]
 const drillMeta=[
