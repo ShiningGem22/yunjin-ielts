@@ -350,6 +350,11 @@
 #spellResult[data-match="false"]{background:#fee2e2;color:#a01120}
 #spellAnswer{font-size:1.1em;font-weight:700;overflow-wrap:anywhere;padding:.45em 0}
 #spellAnswer small{font-weight:400}
+#spellAnswer .spellStars{display:inline-block;white-space:nowrap;font-size:.85em;margin-inline-start:.4em;vertical-align:middle}
+#coach #spellRetry{min-height:44px;padding:6px 14px;margin:.3em 0;line-height:1.4}
+#coach #spellRetry[hidden]{display:none}
+#coach #audioReveal:has(#spellResult) > summary{padding:10px 0}
+#spellTry{scroll-margin-block:100px}
 #coach #answerPlay{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:42px;height:42px;margin-left:.35em;padding:0;font-size:18px;line-height:1;background:var(--bg-card);border-radius:50%}
 #coach #answerPlay[data-playing]{border-color:var(--accent);background:#0ea5e926}
 #answerNote{display:block;font-size:.85em}
@@ -1401,28 +1406,50 @@ function dictation(x){
  }
  return '<strong>'+(words.length===1?'單字聽寫 · 1 個詞':'片語聽寫 · '+words.length+' 個詞')+'</strong><br>'+(words.length===1?'只寫提示語「The word is」後面的詞。':'寫出「The phrase is」後的完整片語。')+'<br><small>裝置朗讀只念答案，不含提示語。</small>'
 }
-function spellAnswer(word,phonetic){
- return '<div id="spellResult" role="status" hidden></div><div id="spellAnswer">正確答案：'+clean(word)+(phonetic?' <small>'+clean(phonetic)+'</small>':'')+'<button type="button" id="answerPlay" aria-label="只朗讀答案單字或片語" title="只朗讀答案單字或片語" onclick="event.stopPropagation();coach.hear(1,false,true)">🔊</button></div><small id="answerNote" role="status"></small>'
+function spellAnswer(x,phonetic){
+ const word=x.lemma,stars=x.stars||''
+ return '<div id="spellResult" role="status" hidden></div><div id="spellAnswer">正確答案：'+clean(word)+'<span class="spellStars" aria-label="'+(stars?stars.length+' 星':'未評星')+'">'+(stars?clean(stars):'未評星')+'</span>'+(phonetic?' <small>'+clean(phonetic)+'</small>':'')+'<button type="button" id="answerPlay" aria-label="只朗讀答案單字或片語" title="只朗讀答案單字或片語" onclick="event.stopPropagation();coach.hear(1,false,true)">🔊</button></div><small id="answerNote" role="status"></small><button type="button" id="spellRetry" hidden>重新拼寫</button>'
 }
 function bindSpelling(x){
- const input=$('spellTry'),box=$('audioReveal'),result=$('spellResult')
- if(!input||!box||!result)return
+ const input=$('spellTry'),box=$('audioReveal'),result=$('spellResult'),retry=$('spellRetry')
+ if(!input||!box||!result||!retry)return
+ const summary=box.querySelector('summary')
  const norm=s=>(x.spell?s.replace(/\s+/g,''):s).toLowerCase().replace(/[…]+|\.{3}/g,' ').replace(/\s+/g,' ').trim()
+ let first='',dirty=true
  function compare(){
-  if(!box.open||!x.heard)return
-  input.readOnly=true
+  if(!box.open||!x.heard||!dirty)return
+  dirty=false
   const value=input.value.trim()
-  result.hidden=!value
-  if(value){
-   const match=norm(value)===norm(x.lemma)
-   result.dataset.match=String(match)
-   result.textContent=match?'✓ 拼對了':'✗ 拼錯了'
-  }
+  result.hidden=retry.hidden=!value
+  if(!value)return
+  const match=norm(value)===norm(x.lemma)
+  const verdict=match?'✓ 拼對了':'✗ 拼錯了'
+  result.dataset.match=String(match)
+  result.textContent=verdict+(first?'　'+first:'')
+  if(!first)first=match?'首次拼對':'首次拼錯'
  }
+ function edit(){
+  dirty=true
+  box.open=false
+  result.hidden=retry.hidden=true
+  summary.textContent=input.value.trim()?(first?'再次核對拼寫':'核對拼寫'):'先作答，再揭曉'
+ }
+ retry.addEventListener('click',()=>{
+  input.value=''
+  edit()
+  input.focus()
+  input.scrollIntoView({block:'center'})
+ })
+ input.addEventListener('input',edit)
  box.addEventListener('toggle',compare)
- input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&x.heard){e.preventDefault();box.open=true;compare();input.blur()}})
+ input.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||!x.heard)return
+  e.preventDefault()
+  box.open=true
+  compare()
+  input.blur()
+ })
 }
-
 function show(){
  let x=queue[0]
  if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
@@ -1444,9 +1471,9 @@ function show(){
  q=part('單選題 · Choose ONE letter, A, B or C.',z.question)
  a=part('正確答案',z.answer,'correctFirst')+part('AI 朗讀稿',x.spoken)+practiceAnswer(x,true)+part('中文翻譯',z.passageZh)
  }else if(x.noteOnly){
- a=spellAnswer(x.lemma)+part('詞性與語境義',x.meaning)+part('填空筆記',x.fillRef+' · 合成音，非考試原音')
+ a=spellAnswer(x)+part('詞性與語境義',x.meaning)+part('填空筆記',x.fillRef+' · 合成音，非考試原音')
  }else if(x.pos&&x.audioKey){
- a=spellAnswer(x.lemma)+part('AI 朗讀稿',x.spoken)+part('中文翻譯',x.zh)+part('詞性與語境義',x.pos)+part('辨聽重點',x.tip)
+ a=spellAnswer(x)+part('AI 朗讀稿',x.spoken)+part('中文翻譯',x.zh)+part('詞性與語境義',x.pos)+part('辨聽重點',x.tip)
  }else if(x.lemma){
  let y=x
  const source=x.listenCode||x.fromCode||(mode==='recent'?chosen:null);if(source)while(y.prior&&(y.latest||'C12-T4-P1')!==source)y=y.prior
@@ -1473,10 +1500,10 @@ function show(){
  a=practiceAnswer(x)
  }
  if(x.audioKey){
- if(x.lemma){q=dictation(x);if(!x.pos&&!x.noteOnly)a=spellAnswer(x.lemma,x.phonetic)+a}
+ if(x.lemma){q=dictation(x);if(!x.pos&&!x.noteOnly)a=spellAnswer(x,x.phonetic)+a}
  q+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button onclick="coach.hear(1)">▶ 播放</button><button onclick="coach.hear(.85)">慢聽</button><button onclick="coach.hear(1,true)">裝置朗讀</button><button onclick="coach.skipSound()">跳過</button><button onclick="coach.skipSound(true)">本次只讀</button></div><small id="audioNote" role="status">英美口音合成音 · 靠重播才懂請選「模糊」</small>'
  if(x.lemma){
-  q+='<input type="text" id="spellTry" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
+  q+='<input type="text" id="spellTry" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
  }
  }
  const choices=x.lemma?'':listeningChoices||choiceBar(x.practice||x)
