@@ -1911,16 +1911,20 @@ function bindSpelling(x){
  if(!input||!box||!result||!retry)return
  const summary=box.querySelector('summary')
  const norm=s=>(x.spell?s.replace(/\s+/g,''):s).toLowerCase().replace(/[…]+|\.{3}/g,' ').replace(/\s+/g,' ').trim()
+ const answers=x.lemma?[x.lemma]:x.practice.answer.split('/').map(w=>w.trim()).filter(Boolean)
+ if(!x.lemma&&answers.includes('travelling'))answers.push('traveling')
+ if(!x.lemma&&answers.includes('behaviour'))answers.push('behavior')
+ const matches=value=>answers.some(w=>norm(value)===norm(w))
  let first='',dirty=true
  function compare(){
   if(!box.open||!x.heard||!dirty)return
   dirty=false
   const value=input.value.trim()
   const entry=current()
-  if(entry?.card===x)entry.firstSpell??=value?Number(norm(value)===norm(x.lemma)):-1
+  if(entry?.card===x)entry.firstSpell??=value?Number(matches(value)):-1
   result.hidden=retry.hidden=!value
   if(!value)return
-  const match=norm(value)===norm(x.lemma)
+  const match=matches(value)
   const verdict=match?'✓ 拼對了':'✗ 拼錯了'
   result.dataset.match=String(match)
   result.textContent=verdict+(first?'　'+first:'')
@@ -1953,15 +1957,20 @@ function show(){
  if(!x&&run&&mode==='today'&&queue.length===0&&refill){refill=false;deck('today',true);refill=true;return}
  if(!x&&mode==='today'&&autoCheck())return
  if(!x){view='';return page('本輪結束。有餘時按「回今日推薦」，時間到就停。',{end:true})}
+ const listeningFill=x.audioKey&&!x.lemma&&/_{2,}/.test(x.practice?.question||'')
+ const listeningAnswer=z=>{
+  const answer=part('正確答案',z.answer,'correctFirst')
+  return listeningFill?'<div id="spellResult" role="status" hidden></div>'+answer+'<button type="button" id="spellRetry" hidden>重新拼寫</button>':answer
+ }
  let q,a,listeningChoices=''
  if(x.fitRef){
  const z=x.practice
  q=part(x.fitRef+' · AI 改编 · 合成朗读',z.instructions+'\n'+z.question)
- a=part('正確答案',z.answer,'correctFirst')+part('題幹翻譯',z.questionZh)+part('AI 朗讀稿',x.spoken)+part('中文翻譯',z.passageZh)+practiceAnswer(x,true)
+ a=listeningAnswer(z)+part('題幹翻譯',z.questionZh)+part('AI 朗讀稿',x.spoken)+part('中文翻譯',z.passageZh)+practiceAnswer(x,true)
  }else if(x.libraryRef){
  const z=x.practice
  q=part(x.libraryRef+' · 真題筆記填空 · 合成朗讀','Write ONE WORD ONLY for each answer.\n'+z.question)
- a=part('正確答案',z.answer,'correctFirst')+part('題幹翻譯',z.questionZh)+part('對應原文',x.spoken)+part('中文翻譯',z.passageZh)+practiceAnswer(x,true)
+ a=listeningAnswer(z)+part('題幹翻譯',z.questionZh)+part('對應原文',x.spoken)+part('中文翻譯',z.passageZh)+practiceAnswer(x,true)
  }else if(x.audioKey&&!x.lemma){
  const base=x.practice,options=shuffle(base.choices.split('\n')).map((v,i)=>'ABC'[i]+v.slice(1))
  const z={...base,choices:options.join('\n'),answer:options.find(o=>o.slice(1)===base.answer.slice(1))}
@@ -1999,15 +2008,15 @@ function show(){
  if(x.audioKey){
  if(x.lemma){q=dictation(x);if(!x.pos&&!x.noteOnly)a=spellAnswer(x,x.phonetic)+a}
  q+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button onclick="coach.hear(1)">▶ 播放</button><button onclick="coach.hear(.85)">慢聽</button><button onclick="coach.hear(1,true)">裝置朗讀</button><button onclick="coach.skipSound()">跳過</button><button onclick="coach.skipSound(true)">本次只讀</button></div><small id="audioNote" role="status">英美口音合成音 · 靠重播才懂請選「模糊」</small>'
- if(x.lemma){
-  q+='<input type="text" id="spellTry" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="選填拼寫，或心答後揭曉" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
+ if(x.lemma||listeningFill){
+  q+='<input type="text" id="spellTry" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" maxlength="100" aria-label="聽寫答案" placeholder="'+(listeningFill?'輸入答案':'選填拼寫，或心答後揭曉')+'" style="display:block;width:100%;min-width:0;box-sizing:border-box;font-size:16px;border:1px solid #94a3b8;padding:10px;border-radius:9px;margin-top:10px;color:#102033;background:white">'
  }
  }
- const choices=x.lemma?'':listeningChoices||choiceBar(x.practice||x)
+ const choices=(x.lemma||listeningFill)?'':listeningChoices||choiceBar(x.practice||x)
  const header='<b>'+clean(x.why)+' · '+ 'SABC'[tier(x)]+' · 餘 '+queue.length+' 張</b><div class="cb">'+q+'</div>'
  const review='<div class="cb co">'+a+'</div><small class="gradeNote"></small>'+buttons(x,true)
  page(header+(choices?choices+'<div class="explanation" hidden>'+review+'</div>':'<details '+(x.audioKey?'id="audioReveal" hidden':'')+'><summary>先作答，再揭曉</summary>'+review+'</details>'),{card:x})
- if(x.lemma&&x.audioKey)bindSpelling(x)
+ if(x.audioKey&&(x.lemma||listeningFill))bindSpelling(x)
  if(x.contextCheck&&!x.audioKey){
   const node=current().node,translation=node.querySelector('.exampleZh'),answer=node.querySelector(':scope > details')
   if(translation&&answer)answer.addEventListener('toggle',()=>{translation.hidden=!answer.open})
